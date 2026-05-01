@@ -116,6 +116,11 @@ body { background: var(--adm-bg); color: var(--adm-text); }
     padding: 20px 0;
 }
 
+.dashboard-stats {
+    display: flex;
+    flex-wrap: wrap;
+}
+
 .stat-box {
     background: #fff;
     padding: 12px 20px;

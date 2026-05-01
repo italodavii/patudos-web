@@ -1,64 +1,51 @@
 import { DataService } from '../service/data-service.js';
 import { criarCardPetHTML, criarCardMuralHTML, criarConteudoEventoHTML, configurarModal, configurarLightbox, reveal } from './utils.js';
 
-function carregarMural() {
+async function carregarEvento() {
     const gridMural = document.getElementById('grid-mural');
     const sliderContainer = document.querySelector('.mural-slider-container');
     const sliderLeft = document.getElementById('slider-left');
     const sliderRight = document.getElementById('slider-right');
     if (!gridMural) return;
 
-    // Variáveis para controlar o slider
+    // Injeta o loader 
+    gridMural.style.display = 'flex';
+    gridMural.style.justifyContent = 'center';
+    gridMural.style.alignItems = 'center';
+    gridMural.style.width = '100%'; 
+    gridMural.style.minHeight = '300px';
+
+    gridMural.innerHTML = `
+        <div class="loader-container" style="grid-column: 1/-1; text-align: center; padding: 30px;">
+            <i class="fas fa-paw fa-spin" style="font-size: 1.5rem; color: #d4a017;"></i>
+            <p style="margin-top: 10px; color: #555;">Buscando eventos...</p>
+        </div>
+    `;
+
+    // Variáveis do Slider
     let currentIndex = 0;
     let totalEvents = 0;
     let eventsPerView = getEventsPerView();
     let cardWidth = getCardWidth();
 
-    // Função para determinar quantos eventos mostrar por view baseado na tela
     function getEventsPerView() {
-        if (window.innerWidth <= 768) return 1; // Mobile: 1 evento por vez
-        if (window.innerWidth <= 1024) return 2; // Tablet: 2 eventos por vez
-        return 3; // Desktop: 3 eventos por vez
+        if (window.innerWidth <= 768) return 1;
+        if (window.innerWidth <= 1024) return 2;
+        return 3;
     }
 
-    // Função para obter a largura do card baseado na tela
     function getCardWidth() {
-        if (window.innerWidth <= 480) return 260 + 15; // 260px card + 15px gap
-        if (window.innerWidth <= 768) return 280 + 20; // 280px card + 20px gap
-        if (window.innerWidth <= 1024) return 280 + 30; // 280px card + 30px gap
-        return 320 + 40; // 320px card + 40px gap
+        if (window.innerWidth <= 480) return 260 + 15;
+        if (window.innerWidth <= 768) return 280 + 20;
+        if (window.innerWidth <= 1024) return 280 + 30;
+        return 320 + 40;
     }
 
-    // Função para atualizar eventsPerView quando a tela muda
-    function updateEventsPerView() {
-        const newEventsPerView = getEventsPerView();
-        const newCardWidth = getCardWidth();
-        
-        if (newEventsPerView !== eventsPerView || newCardWidth !== cardWidth) {
-            eventsPerView = newEventsPerView;
-            cardWidth = newCardWidth;
-            // Reset para primeira posição quando muda o layout
-            currentIndex = 0;
-            updateSliderPosition();
-            updateButtonsVisibility();
-        }
-    }
-
-    // Listener para resize da janela
-    window.addEventListener('resize', updateEventsPerView);
-
-    // Variáveis para touch/swipe
-    let touchStartX = 0;
-    let touchEndX = 0;
-    let isDragging = false;
-
-    // Função para atualizar a posição do slider
     function updateSliderPosition() {
         const translateX = -currentIndex * cardWidth;
         gridMural.style.transform = `translateX(${translateX}px)`;
     }
 
-    // Função para mostrar/ocultar botões e sombras
     function updateButtonsVisibility() {
         if (totalEvents <= eventsPerView) {
             sliderLeft.style.display = 'none';
@@ -67,164 +54,101 @@ function carregarMural() {
         } else {
             sliderLeft.style.display = currentIndex > 0 ? 'flex' : 'none';
             sliderRight.style.display = currentIndex < totalEvents - eventsPerView ? 'flex' : 'none';
-            
-            // Controlar sombras
             sliderContainer.classList.toggle('show-shadow-left', currentIndex > 0);
             sliderContainer.classList.toggle('show-shadow-right', currentIndex < totalEvents - eventsPerView);
         }
     }
 
-    // Funções para touch/swipe
-    function handleTouchStart(e) {
-        touchStartX = e.touches[0].clientX;
-        isDragging = true;
-    }
+    try {
+        const resposta = await DataService.listar("eventos");
+        const eventos = resposta.documentos || [];
 
-    function handleTouchMove(e) {
-        if (!isDragging) return;
-        e.preventDefault(); // Previne scroll da página
-    }
-
-    function handleTouchEnd(e) {
-        if (!isDragging) return;
-        isDragging = false;
-        
-        touchEndX = e.changedTouches[0].clientX;
-        const diffX = touchStartX - touchEndX;
-        const minSwipeDistance = 50; // Distância mínima para considerar swipe
-
-        if (Math.abs(diffX) > minSwipeDistance) {
-            if (diffX > 0) {
-                // Swipe para esquerda - próximo
-                if (currentIndex < totalEvents - eventsPerView) {
-                    currentIndex++;
-                } else {
-                    // Loop para o início
-                    currentIndex = 0;
-                }
-            } else {
-                // Swipe para direita - anterior
-                if (currentIndex > 0) {
-                    currentIndex--;
-                } else {
-                    // Loop para o final
-                    currentIndex = Math.max(0, totalEvents - eventsPerView);
-                }
-            }
-            updateSliderPosition();
-            updateButtonsVisibility();
-        }
-    }
-
-    // Event listeners para os botões
-    sliderLeft.addEventListener('click', () => {
-        if (currentIndex > 0) {
-            currentIndex--;
-            updateSliderPosition();
-            updateButtonsVisibility();
-        }
-    });
-
-    sliderRight.addEventListener('click', () => {
-        if (currentIndex < totalEvents - eventsPerView) {
-            currentIndex++;
-            updateSliderPosition();
-            updateButtonsVisibility();
-        } else if (currentIndex === totalEvents - eventsPerView) {
-            // Loop para o início
-            currentIndex = 0;
-            updateSliderPosition();
-            updateButtonsVisibility();
-        }
-    });
-
-    // Event listeners para touch/swipe (apenas em dispositivos móveis)
-    if ('ontouchstart' in window) {
-        sliderContainer.addEventListener('touchstart', handleTouchStart, { passive: false });
-        sliderContainer.addEventListener('touchmove', handleTouchMove, { passive: false });
-        sliderContainer.addEventListener('touchend', handleTouchEnd, { passive: false });
-    }
-
-    // Loader mantido para boa UX
-    gridMural.innerHTML = `
-        <div class="loader-container" style="grid-column: 1/-1; text-align: center; padding: 30px;">
-            <i class="fas fa-paw fa-spin" style="font-size: 1.5rem; color: #d4a017;"></i>
-        </div>
-    `;
-    const hoje = new Date().toISOString().split('T')[0];
-
-    // Usando DataService para escutar mudanças em tempo real
-    const unsubscribe = DataService.escutarColecao("banners", (eventos) => {
-        gridMural.innerHTML = "";
+        // Captura a seção inteira pelo ID que você definiu no HTML
+        const secaoEventos = document.getElementById('eventos');
 
         if (eventos.length === 0) {
-            gridMural.style.display = 'none';
-            sliderLeft.style.display = 'none';
-            sliderRight.style.display = 'none';
-            sliderContainer.classList.remove('show-shadow-left', 'show-shadow-right');
-            return;
+            if (secaoEventos) {
+                secaoEventos.style.display = 'none'; // Some com tudo: título, container e botões
+            }
+            return; 
         }
 
-        gridMural.style.display = 'flex'; // Muda para flex para o slider
+        // Se houver eventos, garante que ela apareça e limpa o loader
+        if (secaoEventos) secaoEventos.style.display = 'block';
+        
+        gridMural.innerHTML = "";
+        gridMural.style.display = 'flex'; 
         totalEvents = eventos.length;
-        currentIndex = 0; // Reset index
 
         eventos.forEach((evento) => {
-            // Geramos o HTML usando a fábrica do utils.js
-            // Passamos o ID e os Dados para a função
             const cardHTML = criarCardMuralHTML(evento.id, evento);
-
             gridMural.insertAdjacentHTML('beforeend', cardHTML);
         });
 
         updateButtonsVisibility();
         setTimeout(reveal, 200);
-    }, {
-        filtros: [{ campo: "dataISO", operador: ">=", valor: hoje }],
-        ordenacao: [{ campo: "dataISO", direcao: "asc" }],
-        limite: 5
-    });
+
+    } catch (error) {
+        console.error("Erro ao carregar eventos:", error);
+        gridMural.classList.add('container-loader-centralizado');
+        gridMural.innerHTML = `
+        <div class="loader-container" style="grid-column: 1/-1; text-align: center; padding: 30px;">
+            <i class="fas fa-paw fa-spin" style="font-size: 1.5rem; color: #d4a017;"></i>
+            <p style="margin-top: 10px; color: #555;">Erro ao carregar eventos. Tente novamente.</p>
+        </div>
+    `;
+    }
 }
 
-function carregarPetsPorEspecie(especieBusca, containerId) {
+// 1. ADICIONADO "async" AQUI
+async function carregarPetsPorEspecie(especieBusca, containerId) {
     const grid = document.getElementById(containerId);
     if (!grid) return;
 
-    // Colocando o loader específico para cada grid (Cachorros/Gatos)
+    // 2. CORRIGIDO: de gridMural para grid
     grid.innerHTML = `
-        <div class="loader-container" style="grid-column: 1/-1; text-align: center; padding: 40px;">
-            <i class="fas fa-paw fa-spin" style="font-size: 2rem; color: #d4a017;"></i>
-            <p style="margin-top: 10px; color: #999; font-size: 0.9rem;">Buscando ${especieBusca.toLowerCase()}s...</p>
+        <div class="loader-container" style="grid-column: 1/-1; text-align: center; padding: 30px;">
+            <i class="fas fa-paw fa-spin" style="font-size: 1.5rem; color: #d4a017;"></i>
+            <p style="margin-top: 10px; color: #555;">Buscando ${especieBusca}s...</p>
         </div>
     `;
 
-    // Usando DataService para escutar pets por espécie
-    const unsubscribe = DataService.escutarColecao("pets", (pets) => {
+    try {
+        const { documentos } = await DataService.listar("pets", 0, 3, { 
+            especie: especieBusca, 
+            status: "disponivel" 
+        });
+
         grid.innerHTML = "";
-        if (pets.length === 0) {
-            grid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #999;">Nenhum ${especieBusca.toLowerCase()} para adoção no momento.</p>`;
+
+        if (!documentos || documentos.length === 0) {
+            grid.innerHTML = `<p class="empty-msg">Nenhum ${especieBusca} disponível no momento.</p>`;
             return;
         }
-        pets.forEach((pet) => {
-            const cardHTML = criarCardPetHTML(pet, pet.id);
-            grid.insertAdjacentHTML('beforeend', cardHTML);
+
+        grid.style.display = 'grid';
+        documentos.forEach(pet => {
+            grid.insertAdjacentHTML('beforeend', criarCardPetHTML(pet, pet.id));
         });
-        setTimeout(reveal, 200);
-    }, {
-        filtros: [
-            { campo: "status", operador: "==", valor: "disponivel" },
-            { campo: "especie", operador: "==", valor: especieBusca }
-        ],
-        ordenacao: [{ campo: "criadoEm", direcao: "desc" }],
-        limite: 3
-    });
+
+        if (typeof reveal === 'function') reveal();
+
+    } catch (error) {
+        console.error("Erro no carregamento:", error);
+        grid.innerHTML = `
+        <div class="loader-container" style="grid-column: 1/-1; text-align: center; padding: 30px;">
+            <i class="fas fa-paw fa-spin" style="font-size: 1.5rem; color: #d4a017;"></i>
+            <p style="margin-top: 10px; color: #555;">Erro ao carregar. Tente novamente.</p>
+        </div>
+    `;
+    }
 }
 
 // 3. INICIALIZAÇÃO
 document.addEventListener('DOMContentLoaded', () => {
-    carregarMural();
-    carregarPetsPorEspecie('Cachorro', 'grid-cachorros');
-    carregarPetsPorEspecie('Gato', 'grid-gatos');
+    carregarEvento();
+    carregarPetsPorEspecie('cachorro', 'grid-cachorros');
+    carregarPetsPorEspecie('gato', 'grid-gatos');
 
     configurarModal('grid-cachorros');
     configurarModal('grid-gatos');
@@ -233,14 +157,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Função para animar e funcionar os contadores de estatísticas
 async function carregarEstatisticas() {
-    // Usando DataService para escutar documento específico
-    const unsubscribe = DataService.escutarDocumento("estatisticas", "geral", (dados) => {
+    try {
+        // 1. Usando o DataService para evitar o erro de "API_URL is not defined"
+        // E batendo no endpoint que definimos: /api/estatisticas/publico
+        const response = await fetch(`http://localhost:8080/api/estatisticas/publico`);
+        const dados = await response.json();
+        console.log("Dados recebidos do Java:", dados);
+
         if (dados) {
             document.querySelectorAll('.counter').forEach(el => {
                 const target = el.getAttribute('data-target');
+                
+                // 2. Mapeia o data-target do HTML para os campos do DTO que criamos no Java
+                // Lembre-se: os nomes no HTML devem ser iguais aos do Java (ex: totalPetsHistorico)
                 const valorFinal = dados[target] || 0;
 
-                // Animação
                 let start = 0;
                 const duration = 2000;
                 const step = (valorFinal / (duration / 16));
@@ -254,10 +185,14 @@ async function carregarEstatisticas() {
                         el.innerText = valorFinal;
                     }
                 };
-                animate();
+
+                if (valorFinal > 0) animate();
+                else el.innerText = 0;
             });
         }
-    });
+    } catch (error) {
+        console.error("Erro ao carregar estatísticas:", error);
+    }
 }
 carregarEstatisticas();
 

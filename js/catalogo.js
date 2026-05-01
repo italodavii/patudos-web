@@ -38,7 +38,7 @@ async function atualizarTotalPaginas() {
         if (filtroGenero !== "todos") filtros.push({ campo: "genero", operador: "==", valor: filtroGenero });
         if (filtroIdade !== "todos") filtros.push({ campo: "idade", operador: "==", valor: filtroIdade });
 
-        const total = await DataService.contar("pets", filtros);
+        const total = await DataService.buscarComPaginacao("pets", filtros);
         totalPaginas = Math.ceil(total / LIMITE) || 1;
 
     } catch (e) {

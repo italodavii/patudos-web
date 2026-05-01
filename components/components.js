@@ -130,3 +130,5 @@ document.addEventListener("DOMContentLoaded", () => {
         footerElement.innerHTML = footerHTML;
     }
 });
+
+

@@ -34,7 +34,7 @@ body {
     margin: 0 auto;
 }
 
-.section-padding { padding: 100px 0; }
+.section-padding { padding-bottom: 100px; }
 
 #animais {
     padding-top: 0;
@@ -235,6 +235,7 @@ header {
     align-items: center;
     justify-content: space-between;
     margin-top: 30px;
+    margin-bottom: 150px;
     min-height: 80vh;
     gap: 60px;
 }

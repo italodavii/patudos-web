@@ -34,22 +34,34 @@
                 <!-- Novos Contadores Integrados -->
                 <div class="dashboard-stats" style="display: flex; gap: 20px; margin-bottom: 80px;">
                     <div class="stat-box">
-                        <h3 class="counter" data-target="disponiveis">0</h3>
+                        <h3 class="counter" data-target="totalPetsAtivos">0</h3>
                         <span><i class="fas fa-paw"></i>Pets Ativos</span>
                     </div>
                     <div class="stat-box">
-                        <h3 class="counter" data-target="adotadosMes">0</h3>
-                        <span><i class="fas fa-heart"></i>Adotados/Mês</span>
+                        <h3 class="counter" data-target="petsAdotados">0</h3>
+                        <span><i class="fas fa-heart"></i>Adotados (Finalizados)</span>
                     </div>
                     <div class="stat-box">
-                        <h3 id="count-eventos">0</h3>
-                        <span><i class="fa-solid fa-calendar-check"></i>Eventos Ativos</span>
+                        <h3 class="counter" data-target="petsDisponiveis">0</h3>
+                        <span><i class="fas fa-home"></i></i>Aguardando um Lar</span>
+                    </div>
+                    <div class="stat-box">
+                        <h3 class="counter" data-target="totalPetsHistorico">0</h3>
+                        <span><i class="fas fa-history"></i>Total Histórico</span>
+                    </div>
+                    <div class="stat-box">
+                        <h3 class="counter" data-target="eventosAgendados">0</h3>
+                        <span><i class="fas fa-calendar-alt"></i>Eventos Próximos</span>
+                    </div>
+                    <div class="stat-box">
+                        <h3 class="counter" data-target="totalEventosHistorico">0</h3>
+                        <span><i class="fas fa-check-double"></i>Eventos realizados</span>
                     </div>
                 </div>
 
                 <div class="dashboard-actions">
-                    <button class="btn-dash" onclick="showTab('aba-pets')"><i class="fas fa-list-check"></i>Gerenciar Pets</button>
-                    <button class="btn-dash" onclick="showTab('aba-mural')"><i class="fas fa-bullhorn"></i>Mural de Eventos</button>
+                    <button class="btn-dash" id="btn-gerenciar-pets"><i class="fas fa-list-check"></i>Gerenciar Pets</button>
+                    <button class="btn-dash" id="btn-mural-eventos"><i class="fas fa-bullhorn"></i>Mural de Eventos</button>
                 </div>
             </div>
             <div class="dashboard-visual">
@@ -59,7 +71,7 @@
     </main>
 
     <main class="container">
-        <section id="aba-pets" class="tab-content">
+        <section id="aba-pets" class="tab-content" style="display:none;">
             <button class="btn-voltar" onclick="location.reload()">← Voltar ao Início</button>
 
             <div class="admin-grid">

@@ -1,0 +1,266 @@
+    /**
+     * Busca um pet para adoção por ID
+     */
+    static async adotarPet(id) {
+        try {
+            const url = `${API_URL}/pets/${id}/adotado`;
+            
+            const response = await fetch(url, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (!response.ok) throw new Error("Não foi possível processar a adoção.");
+
+            return true; 
+        } catch (error) {
+            console.error("Erro ao adotar pet via API:", error);
+            throw error;
+        }
+    }
+
+    /**
+     * Cria um novo registro (POST)
+     */
+    static async criar(colecao, dados) {
+        try {
+            const response = await fetch(`${API_URL}/${colecao}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dados)
+            });
+
+            if (!response.ok) throw new Error('Erro ao salvar no banco');
+
+            const novoItem = await response.json();
+            return novoItem.id; // Retorna o ID gerado pelo Spring/JPA
+        } catch (error) {
+            console.error(`Erro ao criar em ${colecao}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Atualiza um registro existente (PUT)
+     */
+    static async atualizar(colecao, id, dados) {
+        try {
+            const response = await fetch(`${API_URL}/${colecao}/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dados)
+            });
+
+            if (!response.ok) throw new Error('Erro ao atualizar');
+
+            return await response.json();
+        } catch (error) {
+            console.error(`Erro ao atualizar ${colecao}/${id}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Deleta um registro (DELETE)
+     */
+    static async deletar(colecao, id) {
+        try {
+            const response = await fetch(`${API_URL}/${colecao}/${id}`, {
+                method: 'DELETE'
+            });
+            if (!response.ok) throw new Error('Erro ao deletar');
+        } catch (error) {
+            console.error(`Erro ao deletar:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Busca com paginação
+     */
+    static async buscarComPaginacao(colecao, opcoes = {}) {
+        try {
+            const params = new URLSearchParams();
+
+            // Página e tamanho
+            if (opcoes.pagina !== undefined) params.append('page', opcoes.pagina);
+            if (opcoes.tamanho) params.append('size', opcoes.tamanho);
+
+            // Filtros
+            if (opcoes.filtros && opcoes.filtros.length > 0) {
+                opcoes.filtros.forEach(filtro => {
+                    if (filtro.campo && filtro.valor !== undefined) {
+                        params.append(filtro.campo, filtro.valor);
+                    }
+                });
+            }
+
+            // Ordenação
+            if (opcoes.ordenacao) {
+                params.append('sort', `${opcoes.ordenacao.campo},${opcoes.ordenacao.direcao || 'asc'}`);
+            }
+
+            const url = `${API_URL}/${colecao}?${params.toString()}`;
+            const response = await fetch(url);
+
+            if (!response.ok) throw new Error(`Erro: ${response.status}`);
+
+            const dados = await response.json();
+
+            // Assumindo que a API Spring retorna { content: [...], totalElements: X, ... }
+            return {
+                documentos: dados.content || dados,
+                ultimoDocumento: null, // Não aplicável em paginação REST
+                temMais: dados.hasNext || false
+            };
+        } catch (error) {
+            console.error(`Erro na paginação de ${colecao}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Busca com filtros específicos
+     */
+    static async buscarComFiltro(colecao, campo, operador, valor) {
+        try {
+            const params = new URLSearchParams();
+            params.append(campo, valor);
+
+            // Mapear operadores se necessário
+            if (operador === '<') params.append(`${campo}Before`, valor);
+            else if (operador === '>') params.append(`${campo}After`, valor);
+            else params.append(campo, valor);
+
+            const response = await fetch(`${API_URL}/${colecao}/search?${params.toString()}`);
+
+            if (!response.ok) throw new Error(`Erro: ${response.status}`);
+
+            return await response.json();
+        } catch (error) {
+            console.error(`Erro ao filtrar ${colecao}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Conta documentos com filtros
+     */
+    static async contar(colecao, filtros = []) {
+        try {
+            const params = new URLSearchParams();
+
+            filtros.forEach(filtro => {
+                if (filtro.campo && filtro.valor !== undefined && filtro.valor !== null && filtro.valor !== "") {
+                    params.append(filtro.campo, filtro.valor);
+                }
+            });
+
+            const url = filtros.length > 0
+                ? `${API_URL}/${colecao}/count?${params.toString()}`
+                : `${API_URL}/${colecao}/count`;
+
+            const response = await fetch(url);
+
+            if (!response.ok) throw new Error(`Erro: ${response.status}`);
+
+            const result = await response.json();
+            return result.count || result;
+        } catch (error) {
+            console.error(`Erro ao contar ${colecao}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Listener para coleção (simulado - sem WebSocket por enquanto)
+     * Retorna uma função para "cancelar" o listener
+     */
+    static escutarColecao(colecao, callback, opcoes = {}) {
+        // Por enquanto, não implementamos WebSocket
+        // Retornamos uma função vazia para manter compatibilidade
+        console.warn(`Listener para ${colecao} não implementado. Use polling manual.`);
+
+        // Busca inicial
+        this.buscarTodos(colecao, opcoes).then(callback).catch(console.error);
+
+        // Retorna função para "cancelar"
+        return () => {
+            console.log(`Listener para ${colecao} cancelado (simulado)`);
+        };
+    }
+
+    /**
+     * Listener para documento específico (simulado)
+     */
+    static escutarDocumento(colecao, id, callback) {
+        console.warn(`Listener para ${colecao}/${id} não implementado. Use polling manual.`);
+
+        // Busca inicial
+        this.buscarPorId(colecao, id).then(callback).catch(console.error);
+
+        // Retorna função para "cancelar"
+        return () => {
+            console.log(`Listener para ${colecao}/${id} cancelado (simulado)`);
+        };
+    }
+
+    /**
+     * Executa transação (simulado - Spring Boot não tem transações client-side)
+     */
+    static async executarTransacao(callback) {
+        try {
+            // Para manter compatibilidade, executamos o callback sem transação real
+            // Em uma implementação real, você usaria @Transactional no backend
+            console.warn('Transação simulada - implemente @Transactional no backend Spring');
+
+            const mockBatch = {
+                update: (colecao, id, dados) => this.atualizar(colecao, id, dados),
+                set: (colecao, dados) => this.criar(colecao, dados),
+                delete: (colecao, id) => this.deletar(colecao, id)
+            };
+
+            const mockIncrement = (valor) => valor; // Simulação
+
+            await callback(mockBatch, { doc: null, increment: mockIncrement });
+
+        } catch (error) {
+            console.error('Erro na transação simulada:', error);
+            throw error;
+        }
+    }
+    /**
+     * Deleta um registro (DELETE)
+     */
+    static async deletar(colecao, id) {
+        try {
+            const response = await fetch(`${API_URL}/${colecao}/${id}`, {
+                method: 'DELETE'
+            });
+            if (!response.ok) throw new Error('Erro ao deletar');
+        } catch (error) {
+            console.error(`Erro ao deletar:`, error);
+            throw error;
+        }
+    }
+}
+        try {
+            const response = await fetch(`${API_URL}/${colecao}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dados)
+            });
+            
+            if (!response.ok) throw new Error('Erro ao salvar no banco');
+            
+            const novoItem = await response.json();
+            return novoItem.id; // Retorna o ID gerado pelo Supabase/Postgres
+        } catch (error) {
+            console.error(`Erro ao criar em ${colecao}:`, error);
+            throw error;
+        }
+    
+
+    

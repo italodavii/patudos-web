@@ -1,381 +1,234 @@
-import { db } from '../js/firebase-config.js';
-import { collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, endBefore, limitToLast, onSnapshot, serverTimestamp, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-/**
- * DataService - Camada de abstração para operações de banco de dados
- * Centraliza todas as operações com Firestore, retornando objetos JavaScript puros
- * Facilita migração futura para outros bancos (Supabase, API própria, etc.)
- */
+const API_URL = "http://localhost:8080/api"; 
+
 export class DataService {
 
     /**
-     * Busca todos os documentos de uma coleção
-     * @param {string} colecao - Nome da coleção
-     * @param {Object} opcoes - Opções de busca (filtros, ordenacao, limite)
-     * @returns {Promise<Array>} Array de objetos com id e dados
+     * Busca todos os itens (Ex: 'animais', 'eventos', 'usuarios'...)
+     * @param {string} recurso - Nome do recurso (ex: 'pets', 'eventos')
+     * @param {Object} opcoes - Objeto de configuração para filtros
      */
-    static async buscarTodos(colecao, opcoes = {}) {
+    static async listar(colecao, pagina = 0, tamanho = 10, filtros = {}) {
+        const params = new URLSearchParams({
+            page: pagina,
+            size: tamanho
+        });
+
+        Object.entries(filtros).forEach(([key, value]) => {
+            if (value !== null && value !== undefined && value !== "") {
+            params.append(key, value);
+            }
+        });
+
+        const response = await fetch(`${API_URL}/${colecao}?${params.toString()}`);
+        const data = await response.json();
+
+        console.log("Resposta bruta da API:", data); 
+
+        return {
+            // O Spring coloca os dados dentro de 'content'
+            documentos: data.content || [], 
+            totalPaginas: data.totalPages || 0
+        };
+    }
+
+    /**
+     * Busca um pet para adoção por ID
+     */
+    static async adotarPet(id) {
         try {
-            let constraints = [collection(db, colecao)];
+            const url = `${API_URL}/pets/${id}/adotado`;
+            
+            const response = await fetch(url, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
 
-            // Aplicar filtros se fornecidos
-            if (opcoes.filtros && Array.isArray(opcoes.filtros)) {
-                opcoes.filtros.forEach(filtro => {
-                    constraints.push(where(filtro.campo, filtro.operador, filtro.valor));
-                });
-            }
+            if (!response.ok) throw new Error("Não foi possível processar a adoção.");
 
-            // Aplicar ordenação se fornecida
-            if (opcoes.ordenacao && Array.isArray(opcoes.ordenacao)) {
-                opcoes.ordenacao.forEach(ordem => {
-                    constraints.push(orderBy(ordem.campo, ordem.direcao || 'asc'));
-                });
-            }
-
-            // Aplicar limite se fornecido
-            if (opcoes.limite) {
-                constraints.push(limit(opcoes.limite));
-            }
-
-            const q = query(...constraints);
-            const snapshot = await getDocs(q);
-
-            return snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
+            return true; 
         } catch (error) {
-            console.error(`Erro ao buscar todos em ${colecao}:`, error);
+            console.error("Erro ao adotar pet via API:", error);
             throw error;
         }
     }
 
     /**
-     * Busca um documento por ID
-     * @param {string} colecao - Nome da coleção
-     * @param {string} id - ID do documento
-     * @returns {Promise<Object|null>} Objeto com id e dados, ou null se não encontrado
+     * Cria um novo registro (POST)
      */
-    static async buscarPorId(colecao, id) {
+    static async criar(recurso, dados) {
         try {
-            const docRef = doc(db, colecao, id);
-            const docSnap = await getDoc(docRef);
+            const response = await fetch(`${API_URL}/${recurso}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },// Se futuramente colocar autenticação, o token entra aqui
+                body: JSON.stringify(dados)
+            });
 
-            if (docSnap.exists()) {
-                return {
-                    id: docSnap.id,
-                    ...docSnap.data()
-                };
-            }
-            return null;
+            if (!response.ok) {
+            const erroCorpo = await response.json(); // Tenta pegar a mensagem de erro do Spring
+            throw new Error(erroCorpo.message || 'Erro ao salvar no banco');
+        }
+
+        return await response.json(); 
         } catch (error) {
-            console.error(`Erro ao buscar por ID em ${colecao}:`, error);
+            console.error(`[DataService] Erro ao criar em ${recurso}:`, error);
             throw error;
         }
     }
 
-    /**
-     * Cria um novo documento
-     * @param {string} colecao - Nome da coleção
-     * @param {Object} dados - Dados do documento
-     * @returns {Promise<string>} ID do documento criado
-     */
-    static async criar(colecao, dados) {
-        try {
-            // Adicionar timestamp de criação se não fornecido
-            const dadosComTimestamp = {
-                ...dados,
-                criadoEm: dados.criadoEm || serverTimestamp()
-            };
-
-            const docRef = await addDoc(collection(db, colecao), dadosComTimestamp);
-            return docRef.id;
-        } catch (error) {
-            console.error(`Erro ao criar documento em ${colecao}:`, error);
-            throw error;
-        }
-    }
-
-    /**
-     * Atualiza um documento existente
-     * @param {string} colecao - Nome da coleção
-     * @param {string} id - ID do documento
-     * @param {Object} dados - Dados para atualizar
-     * @returns {Promise<void>}
-     */
+    /*
+     * Atualiza um registro existente (PUT)
+     *
     static async atualizar(colecao, id, dados) {
         try {
-            // Adicionar timestamp de atualização se não fornecido
-            const dadosComTimestamp = {
-                ...dados,
-                atualizadoEm: dados.atualizadoEm || serverTimestamp()
-            };
+            const response = await fetch(`${API_URL}/${colecao}/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dados)
+            });
 
-            const docRef = doc(db, colecao, id);
-            await updateDoc(docRef, dadosComTimestamp);
+            if (!response.ok) throw new Error('Erro ao atualizar');
+
+            return await response.json();
         } catch (error) {
-            console.error(`Erro ao atualizar documento em ${colecao}:`, error);
+            console.error(`Erro ao atualizar ${colecao}/${id}:`, error);
             throw error;
         }
     }
+    */
 
+    
     /**
-     * Deleta um documento
-     * @param {string} colecao - Nome da coleção
-     * @param {string} id - ID do documento
-     * @returns {Promise<void>}
+     * Deleta um registro (DELETE)
      */
-    static async deletar(colecao, id) {
+    static async remover(recurso, id) {
         try {
-            const docRef = doc(db, colecao, id);
-            await deleteDoc(docRef);
-        } catch (error) {
-            console.error(`Erro ao deletar documento em ${colecao}:`, error);
-            throw error;
-        }
-    }
+            const response = await fetch(`${API_URL}/${recurso}/${id}`, {
+                method: 'DELETE'
+            });
 
-    /**
-     * Busca documentos com um filtro simples
-     * @param {string} colecao - Nome da coleção
-     * @param {string} campo - Campo para filtrar
-     * @param {string} operador - Operador de comparação (==, >, <, etc.)
-     * @param {any} valor - Valor para comparar
-     * @param {Object} opcoes - Opções adicionais (ordenacao, limite)
-     * @returns {Promise<Array>} Array de objetos com id e dados
-     */
-    static async buscarComFiltro(colecao, campo, operador, valor, opcoes = {}) {
-        try {
-            let constraints = [
-                collection(db, colecao),
-                where(campo, operador, valor)
-            ];
-
-            // Aplicar ordenação se fornecida
-            if (opcoes.ordenacao && Array.isArray(opcoes.ordenacao)) {
-                opcoes.ordenacao.forEach(ordem => {
-                    constraints.push(orderBy(ordem.campo, ordem.direcao || 'asc'));
-                });
+            if (!response.ok) {
+                throw new Error(`Erro ao deletar ${recurso}: ${response.status}`);
             }
 
-            // Aplicar limite se fornecido
-            if (opcoes.limite) {
-                constraints.push(limit(opcoes.limite));
+            if (response.status === 204 || response.ok) {
+                return true; 
             }
 
-            const q = query(...constraints);
-            const snapshot = await getDocs(q);
-
-            return snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
         } catch (error) {
-            console.error(`Erro ao buscar com filtro em ${colecao}:`, error);
+            console.error(`[DataService] Erro ao deletar ${recurso}/${id}:`, error);
             throw error;
         }
     }
 
     /**
-     * Busca documentos com paginação usando cursor
-     * @param {string} colecao - Nome da coleção
-     * @param {Object} opcoes - Opções de busca (filtros, ordenacao, limite, cursor)
-     * @returns {Promise<Object>} Objeto com documentos e metadados de paginação
+     * Busca com paginação
      */
-    static async buscarComPaginacao(colecao, opcoes = {}) {
+    static async buscarComPaginacao(recurso, opcoes = {}) {
         try {
-            let constraints = [collection(db, colecao)];
+            const params = new URLSearchParams();
 
-            // Aplicar filtros se fornecidos
-            if (opcoes.filtros && Array.isArray(opcoes.filtros)) {
+            // 1. Paginação (Spring usa 'page' e 'size')
+            // Spring começa na página 0
+            if (opcoes.pagina !== undefined) params.append('page', opcoes.pagina);
+            if (opcoes.tamanho) params.append('size', opcoes.tamanho);
+
+            // 2. Filtros Dinâmicos
+            if (opcoes.filtros && opcoes.filtros.length > 0) {
                 opcoes.filtros.forEach(filtro => {
-                    constraints.push(where(filtro.campo, filtro.operador, filtro.valor));
+                    if (filtro.campo && filtro.valor !== undefined && filtro.valor !== "") {
+                        params.append(filtro.campo, filtro.valor);
+                    }
                 });
             }
 
-            // Aplicar ordenação se fornecida
-            if (opcoes.ordenacao && Array.isArray(opcoes.ordenacao)) {
-                opcoes.ordenacao.forEach(ordem => {
-                    constraints.push(orderBy(ordem.campo, ordem.direcao || 'asc'));
-                });
+            // 3. Ordenação (Formato: campo,direcao)
+            if (opcoes.ordenacao && opcoes.ordenacao.campo) {
+                const direcao = opcoes.ordenacao.direcao || 'asc';
+                params.append('sort', `${opcoes.ordenacao.campo},${direcao}`);
             }
 
-            // Aplicar paginação
-            if (opcoes.cursor) {
-                if (opcoes.direcao === 'proximo') {
-                    constraints.push(startAfter(opcoes.cursor));
-                } else if (opcoes.direcao === 'anterior') {
-                    constraints.push(endBefore(opcoes.cursor));
-                    constraints.push(limitToLast(opcoes.limite || 10));
-                }
-            }
+            const url = `${API_URL}/${recurso}?${params.toString()}`;
 
-            // Aplicar limite se fornecido (exceto quando já aplicamos limitToLast)
-            if (opcoes.limite && opcoes.direcao !== 'anterior') {
-                constraints.push(limit(opcoes.limite));
-            }
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`Erro na API: ${response.status}`);
 
-            const q = query(...constraints);
-            const snapshot = await getDocs(q);
+            const dados = await response.json();
 
+            // Mapeamento do objeto Page do Spring para o Front
             return {
-                documentos: snapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                })),
-                primeiroDoc: snapshot.docs[0] || null,
-                ultimoDoc: snapshot.docs[snapshot.docs.length - 1] || null,
-                vazio: snapshot.empty
+                documentos: dados.content || [], // A lista real de Pets ou Eventos
+                totalElementos: dados.totalElements || 0,
+                totalPaginas: dados.totalPages || 0,
+                paginaAtual: dados.number || 0,
+                temMais: !dados.last 
             };
         } catch (error) {
-            console.error(`Erro ao buscar com paginação em ${colecao}:`, error);
+            console.error(`Erro na paginação de ${recurso}:`, error);
             throw error;
         }
     }
 
     /**
-     * Escuta mudanças em tempo real em uma coleção
-     * @param {string} colecao - Nome da coleção
-     * @param {Function} callback - Função chamada quando há mudanças
-     * @param {Object} opcoes - Opções de query (filtros, ordenacao, limite)
-     * @returns {Function} Função para cancelar o listener
+     * Busca Dinâmica Multi-Filtros
      */
-    static escutarColecao(colecao, callback, opcoes = {}) {
+    static async filtrarPets(filtros, pagina = 0, tamanho = 9) {
         try {
-            let constraints = [collection(db, colecao)];
+            const params = new URLSearchParams();
+            
+            params.append('page', pagina);
+            params.append('size', tamanho);
 
-            // Aplicar filtros se fornecidos
-            if (opcoes.filtros && Array.isArray(opcoes.filtros)) {
-                opcoes.filtros.forEach(filtro => {
-                    constraints.push(where(filtro.campo, filtro.operador, filtro.valor));
-                });
+            if (filtros.especie && filtros.especie !== 'Todas') params.append('especie', filtros.especie);
+            if (filtros.genero && filtros.genero !== 'Todas') params.append('genero', filtros.genero);
+            if (filtros.idade && filtros.idade !== 'Todas') params.append('idade', filtros.idade);
+
+            if (filtros.ordem === 'Antigos') {
+                params.append('sort', 'id,asc'); // Ou criadoEm,asc
+            } else {
+                params.append('sort', 'id,desc'); // Novos (padrão)
             }
 
-            // Aplicar ordenação se fornecida
-            if (opcoes.ordenacao && Array.isArray(opcoes.ordenacao)) {
-                opcoes.ordenacao.forEach(ordem => {
-                    constraints.push(orderBy(ordem.campo, ordem.direcao || 'asc'));
-                });
-            }
+            const response = await fetch(`${API_URL}/pets?${params.toString()}`);
+            if (!response.ok) throw new Error('Erro ao filtrar pets');
 
-            // Aplicar limite se fornecido
-            if (opcoes.limite) {
-                constraints.push(limit(opcoes.limite));
-            }
-
-            const q = query(...constraints);
-
-            const unsubscribe = onSnapshot(q, (snapshot) => {
-                const documentos = snapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                }));
-                callback(documentos);
-            }, (error) => {
-                console.error(`Erro no listener de ${colecao}:`, error);
-            });
-
-            return unsubscribe;
+            return await response.json(); // Retorna o objeto Page do Spring
         } catch (error) {
-            console.error(`Erro ao configurar listener para ${colecao}:`, error);
+            console.error("Erro na filtragem:", error);
             throw error;
         }
     }
 
-    /**
-     * Escuta mudanças em um documento específico
-     * @param {string} colecao - Nome da coleção
-     * @param {string} id - ID do documento
-     * @param {Function} callback - Função chamada quando há mudanças
-     * @returns {Function} Função para cancelar o listener
-     */
-    static escutarDocumento(colecao, id, callback) {
+    // Método Genérico para Objetos Únicos (Não-Paginados)
+    static async obterSimples(endpoint) {
         try {
-            const docRef = doc(db, colecao, id);
-
-            const unsubscribe = onSnapshot(docRef, (docSnap) => {
-                if (docSnap.exists()) {
-                    const documento = {
-                        id: docSnap.id,
-                        ...docSnap.data()
-                    };
-                    callback(documento);
-                } else {
-                    callback(null);
+            const response = await fetch(`${API_URL}/${endpoint}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
                 }
-            }, (error) => {
-                console.error(`Erro no listener do documento ${colecao}/${id}:`, error);
             });
 
-            return unsubscribe;
+            if (!response.ok) throw new Error(`Erro na requisição: ${response.status}`);
+
+            return await response.json();
         } catch (error) {
-            console.error(`Erro ao configurar listener para documento ${colecao}/${id}:`, error);
+            console.error(`Erro no DataService ao buscar ${endpoint}:`, error);
             throw error;
         }
     }
 
     /**
-     * Conta documentos em uma coleção com filtros opcionais
-     * @param {string} colecao - Nome da coleção
-     * @param {Array} filtros - Array de objetos {campo, operador, valor}
-     * @returns {Promise<number>} Número de documentos
+     * Estatisticas Admin (Usando o método genérico acima)
      */
-    static async contar(colecao, filtros = []) {
-        try {
-            // Filtrar filtros válidos (remover undefined/null)
-            const filtrosValidos = filtros.filter(filtro =>
-                filtro &&
-                filtro.campo &&
-                filtro.operador &&
-                filtro.valor !== undefined &&
-                filtro.valor !== null &&
-                filtro.valor !== ""
-            );
-
-            if (filtrosValidos.length === 0) {
-                // Sem filtros, contar todos os documentos
-                const colRef = collection(db, colecao);
-                const snapshot = await getCountFromServer(colRef);
-                return snapshot.data().count;
-            }
-
-            // Com filtros, construir query
-            let constraints = [collection(db, colecao)];
-
-            filtrosValidos.forEach(filtro => {
-                constraints.push(where(filtro.campo, filtro.operador, filtro.valor));
-            });
-
-            const q = query(...constraints);
-            const snapshot = await getCountFromServer(q);
-            return snapshot.data().count;
-        } catch (error) {
-            console.error(`Erro ao contar documentos em ${colecao}:`, error);
-            console.error("Filtros que causaram erro:", filtros);
-
-            // Em caso de erro (provavelmente índice faltando), tentar abordagem alternativa
-            if (error.message && error.message.includes("index")) {
-                console.warn("Índice composto necessário. Tentando contagem alternativa...");
-
-                try {
-                    // Buscar todos os documentos e filtrar no cliente (menos eficiente, mas funciona)
-                    const todosDocumentos = await this.buscarTodos(colecao);
-                    const documentosFiltrados = todosDocumentos.filter(doc => {
-                        return filtros.every(filtro => {
-                            if (!filtro || !filtro.campo || filtro.valor === undefined || filtro.valor === null || filtro.valor === "") {
-                                return true; // filtro inválido, ignorar
-                            }
-                            return doc[filtro.campo] === filtro.valor;
-                        });
-                    });
-                    return documentosFiltrados.length;
-                } catch (fallbackError) {
-                    console.error("Erro no fallback de contagem:", fallbackError);
-                    return 0;
-                }
-            }
-
-            throw error;
-        }
+    static async obterEstatisticasAdmin() {
+        return await this.obterSimples("estatisticas/dashboard");
     }
 }
+
+        
+    
+
+    

@@ -119,19 +119,30 @@ async function subirParaCloudinary(file) {
 // ============================================================
 //  NAVEGAÇÃO E PREVIEWS
 // ============================================================
-window.showTab = function(tabId) {
+
+document.addEventListener('DOMContentLoaded', () => {
+    const btnPets = document.getElementById('btn-gerenciar-pets');
+    const btnMural = document.getElementById('btn-mural-eventos');
+
+    if(btnPets) btnPets.addEventListener('click', () => abrirAba('aba-pets'));
+    if(btnMural) btnMural.addEventListener('click', () => abrirAba('aba-mural'));
+});
+
+function abrirAba(tabId) {
     const dash = document.getElementById('dashboard-home');
     if (dash) dash.style.display = 'none';
+
     document.querySelectorAll('.tab-content').forEach(tab => {
         tab.style.display = 'none';
         tab.classList.remove('active');
     });
+
     const target = document.getElementById(tabId);
     if (target) {
         target.style.display = 'block';
         target.classList.add('active');
     }
-};
+}
 
 const mapeamento = {
     // Preview Pet
@@ -333,35 +344,39 @@ function configurarPreviewMural() {
     });
 }
 
-document.addEventListener('DOMContentLoaded', configurarPreviewMural);
-
 // ============================================================
 //  GESTÃO DE PETS (ESCUTA E CADASTRO)
 // ============================================================
-const tabelaPets = document.getElementById('lista-pets-admin');
 
-// Painel de Pets Ativos
-function iniciarEscutaPetsAdmin() {
+async function carregarListaPetsAdmin() {
+    const tabelaPets = document.getElementById('lista-pets-admin');
     if (!tabelaPets) return;
 
-    // Usando DataService para escutar mudanças em tempo real nos pets
-    const unsubscribe = DataService.escutarColecao("pets", (pets) => {
-        tabelaPets.innerHTML = "";
-        pets.forEach((pet) => {
-            const id = pet.id;
+    try {
+        // PASSAMOS STATUS VAZIO para o Service ignorar o filtro de "disponivel"
+        const resposta = await DataService.listar("pets", 0, 50, { 
+            status: "" 
+        });
+        const listaDePets = resposta.documentos || [];
 
-            // Definir o status visual
-            const isAdotado = pet.status === 'adotado';
-            const statusLabel = isAdotado ? 'Adotado' : 'Disponível';
+        tabelaPets.innerHTML = "";
+
+        if (listaDePets.length === 0) {
+            tabelaPets.innerHTML = "<tr><td colspan='3' style='text-align:center;'>Nenhum pet cadastrado.</td></tr>";
+            return;
+        }
+
+        listaDePets.forEach((pet) => {
+            const isAdotado = pet.status?.toLowerCase() === 'adotado';
             const statusClass = isAdotado ? 'status-adotado' : 'status-disponivel';
 
             const novaLinha = document.createElement('tr');
-            novaLinha.className = 'admin-pet-row'; // Classe para o CSS
+            novaLinha.className = 'admin-pet-row';
 
             novaLinha.innerHTML = `
                 <td>
                     <div class="pet-info-cell">
-                        <img src="${pet.fotoUrl}" class="pet-thumb-admin" alt="${pet.nome}">
+                        <img src="${pet.urlFoto || 'img/placeholder-pet.png'}" class="pet-thumb-admin" alt="${pet.nome}">
                         <div>
                             <strong class="pet-name">${pet.nome}</strong>
                             <span class="pet-subtitle">${pet.especie} • ${pet.genero} • ${pet.idade}</span>
@@ -369,19 +384,16 @@ function iniciarEscutaPetsAdmin() {
                     </div>
                 </td>
                 <td>
-                    <span class="status-pill ${statusClass}">${statusLabel}</span>
+                    <span class="status-pill ${statusClass}">${pet.status}</span>
                 </td>
                 <td class="acoes-cell">
                     <div class="actions-wrapper">
-                        <button class="btn-action adotado"
-                                onclick="confirmarAdocao('${id}')"
-                                title="Marcar como Adotado"
+                        <button class="btn-action adotado" 
+                                onclick="confirmarAdocao('${pet.id}')" 
                                 ${isAdotado ? 'disabled style="opacity: 0.3; cursor: not-allowed;"' : ''}>
                             <i class="fas fa-heart"></i>
                         </button>
-                        <button class="btn-action delete"
-                                onclick="removerPetDoBanco('${id}', '${pet.nome}')"
-                                title="Excluir Registro">
+                        <button class="btn-action delete" onclick="removerPet('${pet.id}')">
                             <i class="fas fa-trash-alt"></i>
                         </button>
                     </div>
@@ -389,64 +401,31 @@ function iniciarEscutaPetsAdmin() {
             `;
             tabelaPets.appendChild(novaLinha);
         });
-    }, {
-        ordenacao: [{ campo: "criadoEm", direcao: "desc" }]
-    });
+    } catch (error) {
+        console.error("Erro ao carregar lista de pets:", error);
+    }
 }
-iniciarEscutaPetsAdmin();
 
 // Lógica de confirmação para adoção.
 window.confirmarAdocao = (petId) => {
-    // Se não houver petId (chamada acidental no load), não faz nada
-    if (!petId) return;
-
-    // Usando seu modal personalizado
     window.mostrarAviso({
         titulo: "Confirmar Adoção",
-        mensagem: "Deseja marcar este pet como adotado? Isso atualizará as estatísticas do site.",
+        mensagem: "Deseja marcar este pet como adotado?",
         icone: "🐾",
         showCancel: true,
         onConfirm: async () => {
             try {
-                // Usando DataService para transação
-                await DataService.executarTransacao(async (batch, { doc, increment }) => {
-                    const petRef = doc(db, "pets", petId);
-                    const estatisticasRef = doc(db, "estatisticas", "geral");
+                // Chamada simples para o endpoint PATCH 
+                await DataService.adotarPet(petId);
 
-                    // Verificar se estatísticas existem
-                    const estatisticas = await DataService.buscarPorId("estatisticas", "geral");
-                    if (!estatisticas) {
-                        await DataService.criar("estatisticas", { 
-                            id: "geral", 
-                            disponiveis: 0, 
-                            totalAdotados: 0, 
-                            adotadosMes: 0 
-                        });
-                    }
-
-                    batch.delete(petRef);
-                    batch.update(estatisticasRef, {
-                        totalAdotados: increment(1),
-                        adotadosMes: increment(1),
-                        disponiveis: increment(-1)
-                    });
-                });
-
-                // Aviso de sucesso também personalizado
-                window.mostrarAviso({ 
-                    titulo: "Parabéns!", 
-                    mensagem: "Mais uma vida salva! Os contadores foram atualizados.", 
-                    icone: "🎉",
-                    showCancel: false 
-                });
+                window.mostrarAviso({ titulo: "Sucesso!", mensagem: "Pet adotado!", icone: "🎉" });
+                
+                // Recarrega a lista e os números do dashboard
+                carregarListaPetsAdmin();
+                if (typeof carregarEstatisticasAdmin === "function") carregarEstatisticasAdmin();
+                
             } catch (error) {
-                console.error("Erro:", error);
-                window.mostrarAviso({ 
-                    titulo: "Erro", 
-                    mensagem: "Não foi possível atualizar o banco de dados.", 
-                    icone: "❌",
-                    showCancel: false 
-                });
+                window.mostrarAviso({ titulo: "Erro", mensagem: "Falha na requisição.", icone: "❌" });
             }
         }
     });
@@ -454,95 +433,80 @@ window.confirmarAdocao = (petId) => {
 
 //          FUNÇÃO DE SUBMIT
 const formPet = document.getElementById('form-cadastrar-pet');
+
 formPet?.addEventListener('submit', async function(e) {
     e.preventDefault();
-    const btn = e.target.querySelector('button[type="submit"]');
+    
+    // Referência ao botão para feedback visual
+    const btnSubmit = e.target.querySelector('.btn-publicar');
 
-    // --- NOVA LÓGICA DE CAPTURA DO CROPPER ---
+    // 1. Validação do Cropper (Garante que o usuário ajustou a foto)
     if (!cropper) {
-        return window.mostrarAviso({ titulo: "Atenção", mensagem: "Por favor, selecione e ajuste uma foto do pet.", icone: "📸" });
+        return window.mostrarAviso({ 
+            titulo: "Atenção", 
+            mensagem: "Por favor, selecione e ajuste uma foto do pet.", 
+            icone: "📸" 
+        });
     }
-
-    // Gera o canvas do corte final com alta qualidade
-    const canvasFinal = cropper.getCroppedCanvas({ 
-        width: 800, 
-        height: 800,
-        imageSmoothingEnabled: true,
-        imageSmoothingQuality: 'high'
-    });
-
-    // Converte o canvas para Blob (arquivo binário)
-    const croppedBlob = await new Promise(resolve => canvasFinal.toBlob(resolve, 'image/jpeg', 0.9));
-
-    if (!croppedBlob) {
-        return window.mostrarAviso({ titulo: "Erro", mensagem: "Falha ao processar imagem.", icone: "❌" });
-    }
-
-    const fotoCortadaFile = new File([croppedBlob], "pet_foto.jpg", { type: 'image/jpeg' });
-    // ---------------------------------------
 
     try {
-        btn.disabled = true;
-        btn.innerText = "Cadastrando Pet... ⏳";
+        // Estado de "Loading" minimalista
+        btnSubmit.disabled = true;
+        btnSubmit.innerText = "PUBLICANDO... ⏳";
 
-        // 1. Upload Cloudinary (Sua função original)
-        const urlCloudinary = await subirParaCloudinary(fotoCortadaFile);
+        // 2. Processamento da Imagem
+        const canvasFinal = cropper.getCroppedCanvas({ width: 800, height: 800 });
+        const croppedBlob = await new Promise(resolve => canvasFinal.toBlob(resolve, 'image/jpeg', 0.9));
+        const fotoArquivo = new File([croppedBlob], "pet_foto.jpg", { type: 'image/jpeg' });
 
-        // 2. Montagem dos dados (Mantendo sua estrutura)
+        // 3. Upload para Cloudinary (Gera a URL)
+        const urlCloudinary = await subirParaCloudinary(fotoArquivo);
+
+        // 4. Montagem do Objeto seguindo o seu DTO no Java
         const petData = {
             nome: document.getElementById('pet-nome').value,
             especie: document.getElementById('pet-especie').value,
             genero: document.getElementById('pet-genero').value,
             idade: document.getElementById('pet-idade').value,
             descricao: document.getElementById('pet-desc').value,
-            status: "disponivel",
-            fotoUrl: urlCloudinary
+            urlFoto: urlCloudinary,
+            status: "disponivel"
         };
 
-        // 3. Gravação no Firestore usando DataService
+        // 5. Envio ÚNICO para a API (O Java cuidará das estatísticas)
         await DataService.criar("pets", petData);
 
-        // 4. Atualiza o contador de pets disponíveis usando DataService
-        const estatisticas = await DataService.buscarPorId("estatisticas", "geral");
-        if (estatisticas) {
-            await DataService.atualizar("estatisticas", "geral", {
-                disponiveis: (estatisticas.disponiveis || 0) + 1
-            });
-        } else {
-            await DataService.criar("estatisticas", {
-                id: "geral",
-                disponiveis: 1,
-                totalAdotados: 0,
-                adotadosMes: 0
-            });
-        }
+        // 6. Sucesso e Limpeza
+        window.mostrarAviso({ 
+            titulo: "Sucesso!", 
+            mensagem: `${petData.nome} agora está disponível para adoção!`, 
+            icone: "✅" 
+        });
 
-        // 5. Chama a função que atualiza os números na tela do admin
+        formPet.reset();
+        window.limparPrevia('pet', true); // Limpa o Cropper e o Preview
+        
+        // Atualiza os contadores do dashboard admin se a função existir
         if (typeof carregarEstatisticasAdmin === "function") {
             carregarEstatisticasAdmin();
         }
-        
-        // 4. SUCESSO E RESET
-        formPet.reset();
-        window.limparPrevia('pet');
-        
-        // Destruir o cropper e esconder o container após salvar
-        if (cropper) {
-            cropper.destroy();
-            cropper = null;
-        }
-        cropContainer.style.display = 'none';
-        
-        window.mostrarAviso({ titulo: "Sucesso!", mensagem: "Pet cadastrado!", icone: "✅" });
-        
+
+        carregarListaPetsAdmin();
+
     } catch (error) {
-        console.error("Erro no cadastro:", error);
-        window.mostrarAviso({ titulo: "Erro", mensagem: "Não foi possível salvar.", icone: "❌" });
+        console.error("Falha no cadastro:", error);
+        window.mostrarAviso({ 
+            titulo: "Erro", 
+            mensagem: "Não foi possível salvar o pet no banco de dados.", 
+            icone: "❌" 
+        });
     } finally {
-        btn.disabled = false;
-        btn.innerText = "Cadastrar Pet";
+        // Restaura o botão ao estado original
+        btnSubmit.disabled = false;
+        btnSubmit.innerText = "PUBLICAR NO SITE";
     }
 });
+
 
 function configurarLimitesDataHora() {
     const inputData = document.getElementById('mural-data');
@@ -589,31 +553,14 @@ configurarLimitesDataHora();
 const containerGrid = document.getElementById('lista-mural-admin');
 
 async function iniciarEscutaMural() {
+    const containerGrid = document.querySelector('.banners-grid'); // Verifique se o seletor é este
     if (!containerGrid) return;
 
-    const DIAS_DE_RETENCAO = 7; // Definição da data de corte.
-    // LÓGICA DE LIMPEZA AUTOMÁTICA (Executa apenas uma vez ao abrir o painel)
     try {
-        const hojeLimpeza = new Date();
-        hojeLimpeza.setDate(hojeLimpeza.getDate() - DIAS_DE_RETENCAO);
-        const dataCorteISO = hojeLimpeza.toISOString().split('T')[0];
+        // 1. Busca os eventos/banners da API Spring
+        const resposta = await DataService.listar("eventos"); 
+        const banners = resposta.documentos || [];
 
-        // Buscar banners antigos usando DataService
-        const bannersAntigos = await DataService.buscarComFiltro("banners", "dataISO", "<", dataCorteISO);
-
-        if (bannersAntigos.length > 0) {
-            // Deletar cada banner antigo
-            for (const banner of bannersAntigos) {
-                await DataService.deletar("banners", banner.id);
-            }
-            console.log(`Auto-Cleanup: ${bannersAntigos.length} eventos antigos removidos.`);
-        }
-    } catch (error) {
-        console.error("Erro na limpeza automática:", error);
-    }
-
-    // Usando DataService para escutar mudanças no mural
-    const unsubscribe = DataService.escutarColecao("banners", (banners) => {
         containerGrid.innerHTML = "";
 
         if (banners.length === 0) {
@@ -625,10 +572,12 @@ async function iniciarEscutaMural() {
             return;
         }
 
-        banners.forEach((banner) => {
-            const hoje = new Intl.DateTimeFormat('fr-CA').format(new Date());
+        const hoje = new Intl.DateTimeFormat('fr-CA').format(new Date());
 
-            const estaExpirado = banner.dataISO < hoje;
+        banners.forEach((banner) => {
+            // No Spring, verifique se o campo é 'data' ou 'dataISO'
+            const dataEvento = banner.dataISO || banner.data;
+            const estaExpirado = dataEvento < hoje;
 
             const statusTexto = estaExpirado ? "Inativo (Encerrado)" : "Ativo no Site";
             const statusCor = estaExpirado ? "#e74c3c" : "#2ecc71";
@@ -643,7 +592,7 @@ async function iniciarEscutaMural() {
                 <div class="banner-info">
                     <div class="text-content">
                         <h4>${banner.titulo}</h4>
-                        <p>Data do Evento: ${banner.dataISO.split('-').reverse().join('/')}</p>
+                        <p>Data do Evento: ${dataEvento.split('-').reverse().join('/')}</p>
                     </div>
                     <button type="button" class="btn-delete-minimal" onclick="removerBannerDoBanco('${banner.id}')" title="Excluir Evento">
                         <i class="fas fa-trash-alt"></i>
@@ -652,11 +601,10 @@ async function iniciarEscutaMural() {
             `;
             containerGrid.appendChild(novoCard);
         });
-    }, {
-        ordenacao: [{ campo: "dataISO", direcao: "desc" }]
-    });
+    } catch (error) {
+        console.error("Erro ao carregar mural de eventos:", error);
+    }
 }
-iniciarEscutaMural();
 
 // === GESTÃO DO MURAL (SUBMIT COM FOTO PADRÃO) ===
 const formMural = document.getElementById('form-mural');
@@ -703,7 +651,7 @@ formMural?.addEventListener('submit', async function(e) {
         }
 
         // --- GRAVAÇÃO NO FIRESTORE usando DataService ---
-        await DataService.criar("banners", {
+        await DataService.criar("eventos", {
             titulo: document.getElementById('mural-titulo').value,
             dataISO: document.getElementById('mural-data').value,
             hora: document.getElementById('mural-hora').value,
@@ -725,7 +673,7 @@ formMural?.addEventListener('submit', async function(e) {
         if (cropContainer) cropContainer.style.display = 'none';
 
         window.limparPrevia('mural'); 
-        window.mostrarAviso({ titulo: "Sucesso!", mensagem: "Banner adicionado ao Mural!", icone: "✅" });
+        window.mostrarAviso({ titulo: "Sucesso!", mensagem: "Evento adicionado ao Mural!", icone: "✅" });
 
     } catch (error) {
         console.error("Erro no mural:", error);
@@ -747,8 +695,24 @@ formMural?.addEventListener('submit', async function(e) {
 
 window.removerPetDoBanco = (id, nome) => {
     window.mostrarAviso({
-        titulo: "Excluir", mensagem: `Remover ${nome} permanentemente?`, icone: "⚠️", showCancel: true,
-        onConfirm: async () => { await deleteDoc(doc(db, "pets", id)); }
+        titulo: "Excluir", 
+        mensagem: `Remover ${nome} permanentemente?`, 
+        icone: "⚠️", 
+        showCancel: true,
+        onConfirm: async () => { 
+            try {
+                // Chamada para o Spring Boot
+                await DataService.remover("pets", id);
+                
+                window.mostrarAviso({ titulo: "Sucesso", mensagem: "Registro removido!", icone: "🗑️" });
+                
+                // Recarrega a lista para atualizar a tabela
+                carregarListaPetsAdmin();
+                // O Dashboard vai se atualizar sozinho na próxima carga porque o pet sumiu do banco!
+            } catch (error) {
+                window.mostrarAviso({ titulo: "Erro", mensagem: "Não foi possível excluir.", icone: "❌" });
+            }
+        }
     });
 };
 
@@ -818,57 +782,97 @@ window.limparPrevia = function(tipo, manterTextos = false) {
 
 // Modal de Alerta Customizado
 let acaoConfirmada = null;
+
 window.mostrarAviso = function(config) {
     const modal = document.getElementById('custom-confirm');
+    if (!modal) return; // Fail-safe
+
     document.getElementById('modal-title').innerText = config.titulo || "Aviso";
     document.getElementById('confirm-message').innerText = config.mensagem;
     document.getElementById('modal-icon').innerText = config.icone || "⚠️";
-    document.getElementById('confirm-cancel').style.display = config.showCancel ? "block" : "none";
+    
+    const btnCancel = document.getElementById('confirm-cancel');
+    if (btnCancel) {
+        btnCancel.style.display = config.showCancel ? "block" : "none";
+    }
+
     acaoConfirmada = config.onConfirm || null;
     modal.style.display = 'flex';
 };
 
-document.getElementById('confirm-ok').onclick = () => {
-    if (acaoConfirmada) acaoConfirmada();
-    document.getElementById('custom-confirm').style.display = 'none';
-};
-document.getElementById('confirm-cancel').onclick = () => {
-    document.getElementById('custom-confirm').style.display = 'none';
-};
+const btnOk = document.getElementById('confirm-ok');
+if (btnOk) {
+    btnOk.onclick = () => {
+        if (typeof acaoConfirmada === 'function') acaoConfirmada();
+        document.getElementById('custom-confirm').style.display = 'none';
+    };
+}
 
+const btnCancel = document.getElementById('confirm-cancel');
+if (btnCancel) {
+    btnCancel.onclick = () => {
+        document.getElementById('custom-confirm').style.display = 'none';
+    };
+}
+
+
+// Fanção de Login Admin
 const loginForm = document.getElementById('form-login');
-loginForm?.addEventListener('submit', (e) => {
+
+loginForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    signInWithEmailAndPassword(auth, loginForm.email.value, loginForm.password.value)
-        .then(() => window.location.href = "admin.html")
-        .catch(err => alert("Erro: " + err.message));
+    
+    const btn = e.target.querySelector('button');
+    const credentials = {
+        email: loginForm.email.value,
+        password: loginForm.password.value
+    };
+
+    try {
+        btn.disabled = true;
+        btn.innerText = "Autenticando...";
+
+        // Chamada para sua API Spring Boot 
+        const response = await DataService.obterSimples(`auth/login?email=${credentials.email}&pw=${credentials.password}`);
+        
+        // Se a API retornar sucesso (ex: um token ou objeto de usuário)
+        if (response) {
+            window.location.href = "admin.html";
+        }
+    } catch (err) {
+        window.mostrarAviso({
+            titulo: "Erro de Acesso",
+            mensagem: "E-mail ou senha inválidos.",
+            icone: "🔐"
+        });
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "Entrar";
+    }
 });
 
+    // Função para carregar as estatisticas admin
 async function carregarEstatisticasAdmin() {
     try {
-        // 1. Busca Pets Ativos e Adotados (Documento Geral) usando DataService
-        const dados = await DataService.buscarPorId("estatisticas", "geral");
+        // Agora chamamos via DataService usando o novo padrão
+        const dados = await DataService.obterSimples("estatisticas/dashboard");
 
         if (dados) {
-            document.querySelectorAll('.counter').forEach(el => {
-                const target = el.getAttribute('data-target');
-                const valorFinal = dados[target] || 0;
-                animarAdmin(el, valorFinal);
+            document.querySelectorAll('[data-target]').forEach(el => {
+                const chave = el.getAttribute('data-target');
+                const valorFinal = Number(dados[chave]);
+                
+                // Verifica se é um número válido antes de disparar a animação
+                if (!isNaN(valorFinal)) {
+                    animarAdmin(el, valorFinal);
+                } else {
+                    el.innerText = "0";
+                }
             });
-        }
-
-        // 2. Busca Eventos Ativos (Contagem real na coleção banners) usando DataService
-        const hojeISO = new Intl.DateTimeFormat('fr-CA').format(new Date());
-        const eventosAtivos = await DataService.contar("banners", [
-            { campo: "dataISO", operador: ">=", valor: hojeISO }
-        ]);
-        const elEventos = document.getElementById('count-eventos');
-
-        if (elEventos) {
-            animarAdmin(elEventos, eventosAtivos);
         }
     } catch (error) {
         console.error("Erro ao carregar dashboard:", error);
+        // Opcional: mostrar um aviso visual de erro no dashboard
     }
 }
 
@@ -895,5 +899,8 @@ function animarAdmin(elemento, valorFinal) {
 document.addEventListener('DOMContentLoaded', () => {
     iniciarMapeamentoPreviews();
     configurarPreviewMural(); 
+
+    iniciarEscutaMural()
     carregarEstatisticasAdmin();
+    carregarListaPetsAdmin();
 });
