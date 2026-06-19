@@ -2,6 +2,8 @@
 
 > **Projeto Acadêmico de Desenvolvimento Web** > Uma plataforma moderna para gestão e visualização de animais para adoção, desenvolvida para apoiar ONGs e instituições de proteção animal.
 
+> Repositório Back-end: https://github.com/italodavii/Spring_Boot_PATUDOS 
+
 ---
 
 ## 📖 Sobre o Projeto
