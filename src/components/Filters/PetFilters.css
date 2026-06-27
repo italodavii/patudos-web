@@ -1,0 +1,23 @@
+/* 
+Estilização dos botões de filtro do catálogo
+*/
+/* Botão quando NÃO está selecionado */
+.btn-filter-outline {
+    background-color: transparent !important;
+    color: #6c757d !important;
+    border: 1px solid #dee2e6 !important;
+}
+
+/* Botão quando ESTÁ selecionado */
+.btn-filter-active {
+    background-color: #f39c12 !important;
+    color: #ffffff !important;
+    border-color: #f39c12 !important;
+}
+
+/* Efeito ao passar o mouse */
+.btn-filter-outline:hover {
+    background-color: #f8f9fa !important;
+    color: #f39c12 !important;
+    border-color: #f39c12 !important;
+}

@@ -1,0 +1,78 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Poppins', sans-serif;
+}
+
+:root {
+  --primary-color: #f39c12;
+  --secondary-color: #2980b9;
+  --bg-color-ligth: #d1eafd;
+  --text-color: #333;
+  --background-color: #f8f9fa;
+  --border-radius-pill: 8px;
+  --border-radius-lg: 20px;
+}
+
+/* Título do Hero — responsivo */
+.hero-heading {
+  font-size: 2.25rem;
+}
+
+@media (min-width: 768px) {
+  .hero-heading {
+    font-size: 3rem;
+  }
+}
+
+@media (min-width: 992px) {
+  .hero-heading {
+    font-size: 4.5rem;
+  }
+}
+
+.btn-custom-pet {
+  transition: all 0.3s ease-in-out;
+}
+
+.btn-custom-pet:hover {
+  background-color: var(--primary-color) !important;
+  color: white !important;
+  transform: scale(1.02); /* Efeito de levante */
+  box-shadow: 0 4px 12px rgba(243, 156, 18, 0.3); /* Sombra suave usando o tom do laranja */
+}
+
+/* Indicador de status no footerAdmin */
+.status-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 8px;
+}
+
+.status-online {
+  background-color: #28a745;
+  box-shadow: 0 0 0 rgba(40, 167, 69, 0.4);
+  animation: pulse-green 2s infinite;
+}
+
+.status-offline {
+  background-color: #dc3545;
+  box-shadow: 0 0 0 rgba(220, 53, 69, 0.4);
+  animation: pulse-red 2s infinite;
+}
+
+@keyframes pulse-green {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(40, 167, 69, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(40, 167, 69, 0); }
+}
+
+@keyframes pulse-red {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+}
+
