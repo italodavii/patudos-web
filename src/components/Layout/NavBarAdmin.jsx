@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import logo from '../../assets/branding/logo-sf.png';
 
 
 const Navbar = () => {
@@ -8,7 +9,7 @@ const Navbar = () => {
             <div className="container">
                 {/* Logo (Lado Esquerdo) */}
                 <Link className="navbar-brand d-flex align-items-center fw-bold" to="/home">
-                    <img src="src/assets/branding/logo-sf.png" alt="Logo" width="40" className="me-2" />
+                    <img src={logo} alt="Logo" width="40" className="me-2" />
                     <div style={{ fontSize: '1.2rem', lineHeight: '1' }}>
                         <span style={{ color: 'var(--primary-color)' }}>PATUDOS</span>
                         <span style={{ color: 'var(--secondary-color)' }}> DA RUA</span>

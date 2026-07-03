@@ -1,6 +1,7 @@
 import React from 'react';
 import './Footer.css'
 import { Link } from 'react-router-dom';
+import logo from '../../assets/branding/logo.jpg';
 
 const Footer = () => {
   return (
@@ -10,9 +11,9 @@ const Footer = () => {
           
           {/* Branding */}
           <div className="col-lg-4 col-md-6">
-            <img 
-              src="src/assets/branding/logo.jpg" 
-              alt="Patudos da Rua" 
+            <img
+              src={logo}
+              alt="Patudos da Rua"
               className="mb-3" 
               style={{ width: '150px', borderRadius: 'var(--border-radius-lg)' }} 
             />
