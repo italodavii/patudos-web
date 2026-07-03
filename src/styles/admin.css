@@ -1,0 +1,33 @@
+/* ===== Admin Dashboard — apenas o que o Bootstrap não cobre =====
+   A estrutura usa grid/utilitários do Bootstrap + componentes do React Bootstrap.
+   Cores da marca vêm de var(--primary-color)/var(--secondary-color) inline (mesmo
+   padrão do site principal). Aqui ficam só especificidades: sidebar, nav ativo,
+   donut e o tom de destaque. */
+
+/* Layout / sidebar (Bootstrap não tem primitiva de sidebar) */
+.admin-sidebar-col { width: 240px; flex-shrink: 0; }
+.admin-sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+
+/* Itens de navegação — botões nativos sem cara de botão; ativo em laranja da marca */
+.admin-nav {
+    border: 0;
+    background: transparent;
+    color: #5b6b7b;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+.admin-nav:hover:not(.active) { background: #f5f6f8; }
+.admin-nav.active { background: #fff4e3; color: #c77f0a; font-weight: 600; }
+
+/* Donut SVG (posicionamento do número central) */
+.admin-donut { position: relative; width: 100px; height: 100px; }
+.admin-donut-center { position: absolute; inset: 0; }
+
+/* Avatar/thumbnail das linhas e do destaque */
+.admin-thumb { width: 36px; height: 36px; object-fit: cover; }
+
+/* Áreas clicáveis (abrem o popup de visualização) */
+.admin-rowname, .admin-agenda-row { cursor: pointer; }
+.admin-rowname:hover .admin-rowname-title,
+.admin-agenda-row:hover .admin-agenda-title { color: var(--primary-color) !important; }

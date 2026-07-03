@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { abrirMapa } from "../../utils/mapsUrl";
 
 const formatDate = (raw) => {
   if (!raw) return "";
@@ -81,6 +82,16 @@ const EventModal = ({ evento, show, onClose }) => {
                   )}
                 </div>
                 <p className="text-muted flex-grow-1">{evento.descricao}</p>
+                {evento.endereco && (
+                  <button
+                    type="button"
+                    className="btn fw-bold text-white rounded-pill w-100 mt-2"
+                    style={{ backgroundColor: "var(--primary-color)", border: "none" }}
+                    onClick={() => abrirMapa(evento.endereco)}
+                  >
+                    <i className="fa-solid fa-location-dot me-2"></i>Ver no Mapa
+                  </button>
+                )}
               </div>
             </div>
           </div>

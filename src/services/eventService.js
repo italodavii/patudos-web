@@ -1,3 +1,5 @@
+import { authHeader } from "./authService";
+
 const API_URL = `${import.meta.env.VITE_API_BASE_URL}/eventos`;
 
 const readErrorBody = async (response) => {
@@ -49,7 +51,7 @@ export const getEventsPaginados = async ({ page = 0, size = 12 } = {}) => {
 export const saveEvent = async (eventoData) => {
   const response = await fetch(API_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeader() },
     body: JSON.stringify(eventoData),
   });
   if (!response.ok) {
@@ -63,7 +65,7 @@ export const saveEvent = async (eventoData) => {
 export const updateEvent = async (id, eventoData) => {
   const response = await fetch(`${API_URL}/${id}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeader() },
     body: JSON.stringify(eventoData),
   });
   if (!response.ok) {
@@ -75,7 +77,7 @@ export const updateEvent = async (id, eventoData) => {
 
 // Soft delete — o back-end faz UPDATE ativo=false via @SQLDelete.
 export const deleteEvent = async (id) => {
-  const response = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+  const response = await fetch(`${API_URL}/${id}`, { method: "DELETE", headers: { ...authHeader() } });
   if (!response.ok) {
     const detail = await readErrorBody(response);
     throw new Error(`Erro ao excluir evento (${response.status}): ${detail}`);

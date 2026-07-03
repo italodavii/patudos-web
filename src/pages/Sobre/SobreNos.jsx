@@ -1,20 +1,21 @@
 import React from 'react';
 import Navbar from '../../components/Layout/Navbar';
 import Footer from '../../components/Layout/Footer';
-import HeroSobre from './components/HeroSobre';
-import HistoriaSecao from './components/HistoriaSecao';
-import Pilares from './components/Pilares';
+import HistorySection from '../../components/Sobre/HistorySection';
+import Pilares from '../../components/Sobre/Pilares';
+
+import '../../styles/global.css';
 
 // Import das imagens
-import imgHistoria1 from '../../assets/branding/historia-1.jpg';
-import imgHistoria2 from '../../assets/branding/historia-2.jpg';
+import imgHistoria1 from '../../assets/branding/resgate_ia.png';
+import imgHistoria2 from '../../assets/branding/reability_ia.png';
 
-const SobreNos = () => {
+const Sobre = () => {
   return (
     <>
       <Navbar />
       <main className="sobre-nos">
-        <HeroSobre />
+        
         
         {/* Seção 1: Onde tudo começou */}
         <HistorySection 
@@ -45,4 +46,4 @@ const SobreNos = () => {
   );
 };
 
-export default SobreNos;
+export default Sobre;

@@ -67,7 +67,7 @@ const PostEvento = () => {
     const handleSaveSuccess = () => navigate("/admin");
 
     return (
-        <div className="bg-light min-vh-100 d-flex flex-column">
+        <div className="bg-light min-vh-100 d-flex flex-column" data-bs-theme="light">
             <NavBarAdmin />
             <Container className="py-4 flex-grow-1">
                 <div className="mb-4">

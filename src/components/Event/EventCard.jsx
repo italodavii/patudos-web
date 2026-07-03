@@ -1,9 +1,10 @@
 import React from 'react';
 import { Card, Button } from 'react-bootstrap';
+import { abrirMapa } from '../../utils/mapsUrl';
 
 const EventCard = ({ evento, onOpenModal }) => {
   if (!evento) return null;
-  const { url_foto, title, date, horario, descricao } = evento;
+  const { url_foto, title, date, horario, descricao, endereco } = evento;
 
   // Formatação simples da data (DD/MM/YYYY) e Hora
   const dataFormatada = date ? new Date(date + 'T00:00:00').toLocaleDateString('pt-BR') : '';
@@ -36,7 +37,7 @@ const EventCard = ({ evento, onOpenModal }) => {
         </Card.Title>
 
         {/* Info de Data e Hora simplificada */}
-        <div className="d-flex justify-content-center align-items-center text-muted mb-3" style={{ fontSize: '0.85rem' }}>
+        <div className="d-flex justify-content-center align-items-center text-muted mb-2" style={{ fontSize: '0.85rem' }}>
           <i className="fa-regular fa-calendar me-1" style={{ color: '#00AEEF' }}></i>
           {dataFormatada}
           <span className="mx-2 text-silver opacity-50">|</span>
@@ -44,20 +45,41 @@ const EventCard = ({ evento, onOpenModal }) => {
           {horaFormatada}
         </div>
 
-        {/* Botão sutil e elegante */}
-        <div className="mt-auto">
+        {/* Local do evento */}
+        {endereco && (
+          <div className="d-flex justify-content-center align-items-center text-muted mb-3" style={{ fontSize: '0.85rem' }}>
+            <i className="fa-solid fa-location-dot me-1" style={{ color: 'var(--primary-color)' }}></i>
+            <span className="text-truncate">{endereco}</span>
+          </div>
+        )}
+
+        {/* Ações: saiba mais + ver no mapa */}
+        <div className="mt-auto d-flex align-items-center justify-content-center gap-2">
           <Button
             variant="link"
-            className="text-decoration-none fw-bold p-0"
+            className="text-decoration-none fw-bold p-0 px-2 py-1"
             onClick={() => onOpenModal?.(evento)}
             style={{
-              color: '#E8AC43',
+              color: 'var(--alternative-color)',
               fontSize: '0.8rem',
-              letterSpacing: '1px'
+              letterSpacing: '1px',
+              borderColor: 'var(--alternative-color)'
             }}
           >
             SAIBA MAIS <i className="fa-solid fa-chevron-right ms-1" style={{ fontSize: '0.7rem' }}></i>
           </Button>
+          {endereco && (
+            <button
+              type="button"
+              className="btn btn-outline-warning btn-sm rounded-3 d-flex align-items-center justify-content-center"
+              style={{ width: 40, height: 30 }}
+              title="Ver no mapa"
+              aria-label="Ver no mapa"
+              onClick={(e) => { e.stopPropagation(); abrirMapa(endereco); }}
+            >
+              <i className="fa-solid fa-location-dot"></i>
+            </button>
+          )}
         </div>
       </Card.Body>
     </Card>

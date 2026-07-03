@@ -15,7 +15,7 @@ const AdminFooter = () => {
                     <div className="d-flex align-items-center gap-4">
                         <div className="d-none d-sm-inline-block">
                             <span className="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
-                                <i className="bi bi-hdd-network me-1"></i> Oracle Cloud Connected
+                                <i className="bi bi-hdd-network me-1"></i> Conectado · Railway
                             </span>
                         </div>
                         

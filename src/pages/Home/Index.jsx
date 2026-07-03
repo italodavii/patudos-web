@@ -82,9 +82,6 @@ function Home() {
 
         <Attention />
 
-        {/* Agora a EventSection recebe os dados e o loading */}
-        <EventSection eventos={eventos} loading={loading} />
-
         {error ? (
           <ErrorMessage
             mensagem="Não conseguimos buscar nossos amigos no momento."
@@ -111,6 +108,9 @@ function Home() {
             ) : (
               <CatSection pets={gatos} onOpenModal={handleOpenModal} />
             )}
+
+            {/* Agora a EventSection recebe os dados e o loading */}
+        <EventSection eventos={eventos} loading={loading} />
           </>
         )}
       </Container>

@@ -1,3 +1,5 @@
+import { authHeader } from "./authService";
+
 const API_URL_PUBLICO = `${import.meta.env.VITE_API_BASE_URL}/estatisticas/publico`;
 const API_URL_ADMIN = `${import.meta.env.VITE_API_BASE_URL}/estatisticas/dashboard`;
 
@@ -19,10 +21,10 @@ export const getDashboardDataPublic = async () => {
 };
 
 
-// Requisição para o AdminDashboard da API Spring
+// Requisição para o AdminDashboard da API Spring (ADMIN-only — envia o token)
 export const getDashboardDataAdmin = async () => {
     try {
-        const response = await fetch(API_URL_ADMIN);
+        const response = await fetch(API_URL_ADMIN, { headers: { ...authHeader() } });
 
         if (!response.ok) {
             throw new Error(`Erro na requisição: ${response.status}`);

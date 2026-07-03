@@ -44,6 +44,11 @@ const PetForm = ({ data, onDataChange, onSuccess }) => {
     onDataChange(prev => ({ ...prev, [name]: value }));
   };
 
+  const handleCheckboxChange = (e) => {
+    const { name, checked } = e.target;
+    onDataChange(prev => ({ ...prev, [name]: checked }));
+  };
+
   const onFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -122,6 +127,9 @@ const PetForm = ({ data, onDataChange, onSuccess }) => {
         genero: data.sexo,
         descricao: data.descricao.trim(),
         urlFoto,
+        vacinado: Boolean(data.vacinado),
+        castrado: Boolean(data.castrado),
+        vermifugado: Boolean(data.vermifugado),
       };
 
       if (isEditMode) {
@@ -292,6 +300,15 @@ const PetForm = ({ data, onDataChange, onSuccess }) => {
               Limite de {LIMITES.descricao} caracteres atingido.
             </Form.Text>
           )}
+        </Form.Group>
+
+        <Form.Group className="mb-4">
+          <Form.Label className="small fw-bold text-muted">Cuidados Veterinários</Form.Label>
+          <div className="d-flex flex-column gap-2">
+            <Form.Check type="checkbox" id="chk-vacinado" name="vacinado" label="Vacinado" checked={!!data.vacinado} onChange={handleCheckboxChange} />
+            <Form.Check type="checkbox" id="chk-castrado" name="castrado" label="Castrado" checked={!!data.castrado} onChange={handleCheckboxChange} />
+            <Form.Check type="checkbox" id="chk-vermifugado" name="vermifugado" label="Vermifugado" checked={!!data.vermifugado} onChange={handleCheckboxChange} />
+          </div>
         </Form.Group>
 
         <Button

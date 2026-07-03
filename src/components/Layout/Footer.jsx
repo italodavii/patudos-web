@@ -26,10 +26,9 @@ const Footer = () => {
           <div className="col-lg-2 col-md-6">
             <h5 className="fw-bold mb-3">Institucional</h5>
             <ul className="list-unstyled">
-              <li className="mb-2"><a href="/sobre" className="text-decoration-none small">Sobre Nós</a></li>
-              <li className="mb-2"><a href="/como-ajudar" className="text-decoration-none small">Como Ajudar</a></li>
-              {/* O Admin pode ficar aqui por enquanto, como você comentou */}
-              <li className="mb-2"><Link to="/admin" className="text-decoration-none small">Painel Admin</Link></li>
+              <li className="mb-2"><Link to="/sobre" className="text-decoration-none small">Sobre Nós</Link></li>
+              <li className="mb-2"><Link to="/como-ajudar" className="text-decoration-none small">Como Ajudar</Link></li>
+              <li className="mb-2"><Link to="/denuncia" className="text-decoration-none small">Denúncias</Link></li>
             </ul>
           </div>
 
@@ -37,10 +36,9 @@ const Footer = () => {
           <div className="col-lg-2 col-md-6">
             <h5 className="fw-bold mb-3">Envolva-se</h5>
             <ul className="list-unstyled">
-              <li className="mb-2"><Link to={"/catalogo"} className="text-decoration-none small">Quero Adotar</Link></li>
-              <li className="mb-2"><a href="/voluntario" className="text-decoration-none small">Ser Voluntário</a></li>
-              <li className="mb-2"><a href="/doar" className="text-decoration-none small">Faça uma Doação</a></li>
-              <li className="mb-2"><Link to="/denuncia" className="text-decoration-none small">Denúncias</Link></li>
+              <li className="mb-2"><Link to="/catalogo" className="text-decoration-none small">Quero Adotar</Link></li>
+              <li className="mb-2"><Link to="/voluntario" className="text-decoration-none small">Ser Voluntário</Link></li>
+              <li className="mb-2"><Link to="/doacao" className="text-decoration-none small">Faça uma Doação</Link></li>
             </ul>
           </div>
 
@@ -49,7 +47,7 @@ const Footer = () => {
             <h5 className="fw-bold mb-3">Conecte-se com a ONG</h5>
             <p className="small mb-3">Acompanhe nossos resgates e finais felizes diariamente:</p>
             
-            <div className="d-flex gap-3 mb-4">
+            <div className="d-flex gap-2 flex-wrap mb-4">
               <a href="https://www.instagram.com/patudosdarua/" target="_blank" rel="noreferrer" className="btn btn-outline-primary btn-sm instagram">
                 <i className="bi bi-instagram me-2"></i>Instagram
               </a>
@@ -58,9 +56,15 @@ const Footer = () => {
               </a>
             </div>
 
-            <div className="small">
-              <p className="mb-1"><i className="bi bi-envelope me-2"></i>contato@patudosdarua.com.br</p>
-              <p className="mb-0"><i className="bi bi-geo-alt me-2"></i>Joinville, SC</p>
+            <div className="small d-flex flex-column">
+              {/* WhatsApp */}
+              <a href={`https://wa.me/${import.meta.env.VITE_CONTACT_PHONE_URL}`} className="mb-1 text-light text-decoration-none"><i className="bi bi-whatsapp me-2 text-warning"></i>{import.meta.env.VITE_CONTACT_PHONE_DISPLAY}</a>
+              
+              {/* E-mail */}
+              <a href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL}`} rel="noreferrer" target="_blank" className="mb-1 text-light text-decoration-none"><i className="bi bi-envelope me-2 text-warning"></i>{import.meta.env.VITE_CONTACT_EMAIL}</a>
+              
+              {/* Cidade */}
+              <a className="mb-0 text-light text-decoration-none"><i className="bi bi-geo-alt me-2 text-warning"></i>{import.meta.env.VITE_CONTACT_CITY}</a>
             </div>
           </div>
 

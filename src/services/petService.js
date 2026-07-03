@@ -1,3 +1,5 @@
+import { authHeader } from "./authService";
+
 const API_URL = `${import.meta.env.VITE_API_BASE_URL}/pets`;
 
 // Monta querystring ignorando valores vazios / "todos"
@@ -37,11 +39,18 @@ export const getPetsPaginados = async (page = 0, size = 12, filtros = {}) => {
   return getPets({ page, size, paginado: true, ...filtros });
 };
 
+// Pet individual (público) — usado pela tela de intenção de adoção (link direto/refresh).
+export const getPetById = async (id) => {
+  const response = await fetch(`${API_URL}/${id}`);
+  if (!response.ok) throw new Error('Pet não encontrado');
+  return response.json();
+};
+
 // Soft delete (ativo=false, status='excluido') — back-end faz via @SQLDelete
 export const deletePet = async (id) => {
   const response = await fetch(`${API_URL}/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeader() },
   });
   if (!response.ok) throw new Error('Erro ao excluir pet');
 };
@@ -60,7 +69,7 @@ const readErrorBody = async (response) => {
 export const savePet = async (petData) => {
   const response = await fetch(API_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeader() },
     body: JSON.stringify(petData),
   });
   if (!response.ok) {
@@ -75,7 +84,7 @@ export const savePet = async (petData) => {
 export const updatePet = async (id, data) => {
   const response = await fetch(`${API_URL}/${id}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeader() },
     body: JSON.stringify(data),
   });
   if (!response.ok) {
@@ -89,7 +98,7 @@ export const updatePet = async (id, data) => {
 export const adotarPet = async (id) => {
   const response = await fetch(`${API_URL}/${id}/adotado`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeader() },
   });
   if (!response.ok) throw new Error('Erro ao marcar pet como adotado');
   // Endpoint retorna 204 No Content — não tentar parsear JSON

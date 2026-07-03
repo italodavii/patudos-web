@@ -1,30 +1,41 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Row, Col, Container } from "react-bootstrap";
+import { Row, Col } from "react-bootstrap";
 
-import AdminStats from "../../components/Stats/AdminStats";
-import NavBarAdmin from "../../components/Layout/NavBarAdmin";
-import AdminFooter from "../../components/Layout/AdminFooter";
-import ManagementList from "../../components/AdminSection/ManagementList";
+import AdminLayout from "../../components/Layout/AdminLayout";
+import DashboardHeader from "../../components/Admin/DashboardHeader";
+import FeaturedPet from "../../components/Admin/FeaturedPet";
+import KpiCards from "../../components/Admin/KpiCards";
+import SpeciesDonut from "../../components/Admin/SpeciesDonut";
+import EventsAgenda from "../../components/Admin/EventsAgenda";
+import ManagementTable from "../../components/Admin/ManagementTable";
+import PetModal from "../../components/Pets/PetModal";
+import EventModal from "../../components/Event/EventModal";
 
 import { getPets, adotarPet, deletePet } from "../../services/petService";
 import { getEventsPaginados, deleteEvent } from "../../services/eventService";
 import { confirmAction, showSuccess, showError } from "../../utils/swalHelper";
 
-const AdminHome = ({ setTab }) => {
+const contarEspecie = (lista, alvo) =>
+    (lista || []).filter((p) => p.especie?.toLowerCase().trim() === alvo).length;
+
+const AdminHome = () => {
     const navigate = useNavigate();
     const [pets, setPets] = useState([]);
     const [eventos, setEventos] = useState([]);
+    const [activeNav, setActiveNav] = useState("overview");
+    const [manageTab, setManageTab] = useState("pets");
+    const [selectedPet, setSelectedPet] = useState(null);
+    const [selectedEvento, setSelectedEvento] = useState(null);
+    const manageRef = useRef(null);
 
-    // Busca os dados ao carregar a página
     useEffect(() => {
         const loadData = async () => {
             try {
                 const [petsResponse, eventosResponse] = await Promise.all([
-                    getPets({ status: 'disponivel', paginado: true, size: 50 }),
+                    getPets({ status: "disponivel", paginado: true, size: 50 }),
                     getEventsPaginados({ page: 0, size: 50 }),
                 ]);
-
                 setPets(petsResponse.content || petsResponse);
                 setEventos(eventosResponse.content || []);
             } catch (error) {
@@ -34,10 +45,24 @@ const AdminHome = ({ setTab }) => {
         loadData();
     }, []);
 
-    // Handlers para Pets
-    const handleEditPet = (pet) => {
-        navigate(`/admin/edit-pet/${pet.id}`, { state: { pet } });
+    // Navegação da sidebar: "Pets"/"Eventos" trocam a aba da gestão e rolam até ela.
+    const handleNav = (key) => {
+        setActiveNav(key);
+        if (key === "overview") {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+            setManageTab(key);
+            manageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
     };
+
+    const handleTabChange = (key) => {
+        setManageTab(key);
+        setActiveNav(key);
+    };
+
+    // Handlers de Pets
+    const handleEditPet = (pet) => navigate(`/admin/edit-pet/${pet.id}`, { state: { pet } });
 
     const handleDeletePet = async (id) => {
         const confirmed = await confirmAction({
@@ -47,10 +72,9 @@ const AdminHome = ({ setTab }) => {
             icon: "warning",
         });
         if (!confirmed) return;
-
         try {
             await deletePet(id);
-            setPets(prev => prev.filter(p => p.id !== id));
+            setPets((prev) => prev.filter((p) => p.id !== id));
             showSuccess("Pet removido");
         } catch (error) {
             console.error("Erro ao excluir pet:", error);
@@ -66,10 +90,9 @@ const AdminHome = ({ setTab }) => {
             icon: "question",
         });
         if (!confirmed) return;
-
         try {
             await adotarPet(pet.id);
-            setPets(prev => prev.filter(p => p.id !== pet.id));
+            setPets((prev) => prev.filter((p) => p.id !== pet.id));
             showSuccess(`${pet.nome} foi para um novo lar!`, "🏠🐾");
         } catch (error) {
             console.error("Erro ao adotar pet:", error);
@@ -77,10 +100,8 @@ const AdminHome = ({ setTab }) => {
         }
     };
 
-    // Handlers para Eventos
-    const handleEditEvent = (evento) => {
-        navigate(`/admin/edit-evento/${evento.id}`, { state: { evento } });
-    };
+    // Handlers de Eventos
+    const handleEditEvent = (evento) => navigate(`/admin/edit-evento/${evento.id}`, { state: { evento } });
 
     const handleDeleteEvent = async (id) => {
         const confirmed = await confirmAction({
@@ -90,10 +111,9 @@ const AdminHome = ({ setTab }) => {
             icon: "warning",
         });
         if (!confirmed) return;
-
         try {
             await deleteEvent(id);
-            setEventos(prev => prev.filter(e => e.id !== id));
+            setEventos((prev) => prev.filter((e) => e.id !== id));
             showSuccess("Evento cancelado");
         } catch (error) {
             console.error("Erro ao excluir evento:", error);
@@ -101,48 +121,52 @@ const AdminHome = ({ setTab }) => {
         }
     };
 
+    // Dados derivados
+    const petMaisAntigo = pets.length
+        ? pets.reduce((a, b) => (new Date(a.criadoEm) <= new Date(b.criadoEm) ? a : b))
+        : null;
+    const caes = contarEspecie(pets, "cachorro");
+    const gatos = contarEspecie(pets, "gato");
+    const proximosEventos = eventos.slice(0, 3);
+
     return (
-        <div className="bg-light min-vh-100">
-            <NavBarAdmin />
+        <AdminLayout active={activeNav} onSelect={handleNav}>
+            <DashboardHeader />
 
-            <Container fluid className="px-4 py-4">
-                <div className="mb-4">
-                    <h2 className="fw-bold text-dark">Dashboard Administrativo</h2>
-                    <p className="text-muted small">Gerencie os animais e eventos da ONG Patudos da Rua.</p>
-                </div>
+            <FeaturedPet pet={petMaisAntigo} onView={setSelectedPet} />
 
-                {/* Grid de Estatísticas */}
-                <AdminStats />
+            <KpiCards />
 
-                <Row className="g-4 mt-2">
-                    <Col lg={6}>
-                        <ManagementList
-                            title="Gerenciar Pets"
-                            buttonText="Adicionar Pet"
-                            icon="fa-paw"
-                            items={pets}
-                            onAdd={() => navigate('/admin/post-pet')}
-                            onEdit={handleEditPet}
-                            onDelete={handleDeletePet}
-                            onAdopt={handleAdoptPet}
-                        />
-                    </Col>
-                    <Col lg={6}>
-                        <ManagementList
-                            title="Gerenciar Eventos"
-                            buttonText="Novo Evento"
-                            icon="fa-calendar-alt"
-                            items={eventos}
-                            onAdd={() => navigate('/admin/post-evento')}
-                            onEdit={handleEditEvent}
-                            onDelete={handleDeleteEvent}
-                        />
-                    </Col>
-                </Row>
-            </Container>
+            <Row className="g-3 mb-3">
+                <Col xs={12} md={5}>
+                    <SpeciesDonut caes={caes} gatos={gatos} />
+                </Col>
+                <Col xs={12} md={7}>
+                    <EventsAgenda events={proximosEventos} onEventClick={setSelectedEvento} />
+                </Col>
+            </Row>
 
-            <AdminFooter />
-        </div>
+            <div ref={manageRef}>
+                <ManagementTable
+                    activeTab={manageTab}
+                    onTabChange={handleTabChange}
+                    pets={pets}
+                    eventos={eventos}
+                    onViewPet={setSelectedPet}
+                    onViewEvent={setSelectedEvento}
+                    onAddPet={() => navigate("/admin/post-pet")}
+                    onEditPet={handleEditPet}
+                    onDeletePet={handleDeletePet}
+                    onAdoptPet={handleAdoptPet}
+                    onAddEvent={() => navigate("/admin/post-evento")}
+                    onEditEvent={handleEditEvent}
+                    onDeleteEvent={handleDeleteEvent}
+                />
+            </div>
+
+            <PetModal pet={selectedPet} onClose={() => setSelectedPet(null)} />
+            <EventModal evento={selectedEvento} onClose={() => setSelectedEvento(null)} />
+        </AdminLayout>
     );
 };
 

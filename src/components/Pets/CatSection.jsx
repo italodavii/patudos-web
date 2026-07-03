@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import PetCard from "./PetCard";
 
 const CatSection = ({ pets, onOpenModal }) => {
@@ -31,6 +32,17 @@ const CatSection = ({ pets, onOpenModal }) => {
                         ))}
                     </div>
                 )}
+
+                {/* Leva ao catálogo já filtrado por gatos */}
+                <div className="text-center mt-2">
+                    <Link
+                        to="/catalogo?especie=Gato"
+                        className="btn fw-bold text-muted rounded-lg px-3 py-2"
+                        style={{ borderColor: 'var(--text-muted)' }}
+                        >
+                        Ver Todos os Gatos <i className="fas fa-arrow-right ms-2"></i>
+                    </Link>
+                </div>
             </div>
         </section>
     );

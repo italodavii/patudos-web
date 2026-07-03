@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import PetCard from "./PetCard";
 
 
@@ -32,6 +33,17 @@ const DogSection = ({ pets, onOpenModal }) => {
             ))}
           </div>
         )}
+
+        {/* Leva ao catálogo já filtrado por cães */}
+        <div className="text-center mt-2">
+          <Link
+            to="/catalogo?especie=Cachorro"
+            className="btn fw-bold text-muted rounded-lg px-3 py-2"
+            style={{ borderColor: 'var(--text-muted)' }}
+          >
+            Ver Todos os Cães <i className="fas fa-arrow-right ms-2"></i>
+          </Link>
+        </div>
       </div>
     </section>
   );

@@ -1,23 +1,39 @@
 import { Container, Row, Col, Spinner, Pagination } from 'react-bootstrap';
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PetFilters from '../../components/Filters/PetFilters';
 import PetCard from '../../components/Pets/PetCard'; // Seu componente de card existente
 import PetModal from '../../components/Pets/PetModal';
 import PetSkeleton from '../../components/Loading/PetSkeleton';
 import { getPetsPaginados } from '../../services/petService';
 
+// Normaliza o ?especie=... da URL para os valores que o filtro usa (Gato/Cachorro).
+const normalizarEspecie = (v) => {
+  const s = (v || '').toLowerCase();
+  if (s === 'gato') return 'Gato';
+  if (s === 'cachorro' || s === 'cao' || s === 'cão') return 'Cachorro';
+  return 'todos';
+};
+
 const PetCatalog = () => {
+  const [searchParams] = useSearchParams();
   const [pets, setPets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
-  const [filters, setFilters] = useState({ especie: 'todos', genero: 'todos', idade: 'todos' });
+  // Filtro inicial vem da URL (ex.: vindo de "Ver Todos os Gatos" na Home).
+  const [filters, setFilters] = useState(() => ({
+    especie: normalizarEspecie(searchParams.get('especie')),
+    genero: 'todos',
+    idade: 'todos',
+  }));
   const [selectedPet, setSelectedPet] = useState(null);
 
-  const fetchPets = async () => {
+  // Recebe page/filters explícitos para evitar closure desatualizada.
+  const fetchPets = async (targetPage = page, targetFilters = filters) => {
     setLoading(true);
     try {
-      const data = await getPetsPaginados(page, 12, filters.especie);
+      const data = await getPetsPaginados(targetPage, 12, targetFilters);
       setPets(data.content || []);
       setTotalPages(data.totalPages || 0);
     } catch (error) {
@@ -27,11 +43,18 @@ const PetCatalog = () => {
     }
   };
 
-  useEffect(() => { fetchPets(); }, [page]);
+  useEffect(() => { fetchPets(page, filters); }, [page]);
+
+  // Aplica os filtros: volta para a 1ª página. Se já está nela, busca direto
+  // (setPage(0) não dispararia o useEffect).
+  const handleApply = () => {
+    if (page !== 0) setPage(0);
+    else fetchPets(0, filters);
+  };
 
   return (
     <Container className="py-2">
-      <PetFilters filters={filters} setFilters={setFilters} onApply={fetchPets} />
+      <PetFilters filters={filters} setFilters={setFilters} onApply={handleApply} />
 
       {loading ? (
         <Row className="g-4">

@@ -1,6 +1,12 @@
 import React, { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { showWarning } from '../../utils/swalHelper';
 
 const PetModal = ({ pet, show, onClose }) => {
+    const navigate = useNavigate();
+    const { isAuthenticated, isAdmin, emailVerificado, openAuthModal } = useAuth() || {};
+
     useEffect(() => {
         const handleEscape = (e) => {
             if (e.key === 'Escape') onClose?.();
@@ -32,7 +38,7 @@ const PetModal = ({ pet, show, onClose }) => {
             >
                 <div className="modal-content border-0 shadow rounded-4 overflow-hidden">
                     <div className="modal-header border-0">
-                        <h5 id="pet-modal-title" className="modal-title fw-bold">{pet.nome}</h5>
+                        <h5 id="pet-modal-title" className="modal-title ms-3 fw-bold">{pet.nome}</h5>
                         <button type="button" className="btn-close" onClick={onClose}></button>
                     </div>
                     <div className="modal-body">
@@ -54,16 +60,47 @@ const PetModal = ({ pet, show, onClose }) => {
                                     {genero && <span className="badge bg-warning text-dark text-capitalize">{genero}</span>}
                                     {pet.idade && <span className="badge bg-warning text-dark text-capitalize">{pet.idade}</span>}
                                 </div>
+
+                                {(pet.vacinado || pet.castrado || pet.vermifugado) && (
+                                    <div className="mb-3">
+                                        <div className="small fw-bold text-muted mb-2">Cuidados veterinários</div>
+                                        <div className="d-flex flex-wrap gap-2">
+                                            {pet.vacinado && <span className="badge rounded-pill bg-success-subtle text-success"><i className="fas fa-check me-1"></i>Vacinado</span>}
+                                            {pet.castrado && <span className="badge rounded-pill bg-success-subtle text-success"><i className="fas fa-check me-1"></i>Castrado</span>}
+                                            {pet.vermifugado && <span className="badge rounded-pill bg-success-subtle text-success"><i className="fas fa-check me-1"></i>Vermifugado</span>}
+                                        </div>
+                                    </div>
+                                )}
+
                                 <p className="text-muted flex-grow-1">{pet.descricao}</p>
                                 <hr />
-                                <a
-                                    href={`https://wa.me/SEU_NUMERO?text=Olá, tenho interesse em adotar o ${pet.nome}`}
-                                    className="btn btn-warning w-100 fw-bold text-white rounded-pill"
-                                    target="_blank"
-                                    rel="noreferrer"
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-warning bg-ligth w-100 fw-bold  rounded-lg"
+                                    onClick={() => {
+                                        // Admin não interage com o site (só gerencia).
+                                        if (isAdmin) {
+                                            showWarning("Conta de Administrador", "Você está em uma conta de Administrador e não pode acessar essa tela.");
+                                            return;
+                                        }
+                                        // Deslogado abre o login; logado vai para a intenção de adoção.
+                                        if (!isAuthenticated) {
+                                            openAuthModal?.('login');
+                                            return;
+                                        }
+                                        // Ação sensível: exige e-mail verificado.
+                                        if (!emailVerificado) {
+                                            showWarning("Confirme seu e-mail", "Verifique seu e-mail no perfil para enviar uma intenção de adoção.");
+                                            onClose?.();
+                                            navigate('/perfil');
+                                            return;
+                                        }
+                                        onClose?.();
+                                        navigate(`/quero-adotar/${pet.id}`, { state: { pet } });
+                                    }}
                                 >
                                     Quero Adotar
-                                </a>
+                                </button>
                             </div>
                         </div>
                     </div>

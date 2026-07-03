@@ -9,6 +9,7 @@
   --primary-color: #f39c12;
   --secondary-color: #2980b9;
   --bg-color-ligth: #d1eafd;
+  --alternative-color: #ffc107;
   --text-color: #333;
   --background-color: #f8f9fa;
   --border-radius-pill: 8px;
@@ -75,4 +76,65 @@
   70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
   100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
 }
+
+/* ===================== MODO ESCURO =====================
+   Ativado por data-bs-theme="dark" no <html> (ThemeToggle/main.jsx).
+   Componentes do Bootstrap 5.3 já adaptam sozinhos; aqui viramos os tokens
+   da marca e as utilidades "fixas" que o projeto usa muito (bg-white, bg-light,
+   text-dark, navbar-light). */
+[data-bs-theme="dark"] {
+  --primary-color: #f5b041;   /* laranja levemente mais claro p/ contraste */
+  --secondary-color: #5dade2; /* azul mais claro */
+  --background-color: #14181d;
+  --text-color: #e6e6e6;
+  --bg-color-ligth: #1b2733;
+}
+
+[data-bs-theme="dark"] body {
+  background-color: var(--background-color);
+  color: var(--text-color);
+}
+
+[data-bs-theme="dark"] .bg-white { background-color: #1e242b !important; }
+[data-bs-theme="dark"] .bg-light { background-color: #1a1f26 !important; }
+[data-bs-theme="dark"] .text-dark { color: #e9ecef !important; }
+
+/* Mantém texto escuro nas badges/botões com fundo colorido (contraste) */
+[data-bs-theme="dark"] .badge.bg-warning.text-dark,
+[data-bs-theme="dark"] .bg-warning.text-dark { color: #212529 !important; }
+
+[data-bs-theme="dark"] .border,
+[data-bs-theme="dark"] .border-top,
+[data-bs-theme="dark"] .border-bottom,
+[data-bs-theme="dark"] .border-end,
+[data-bs-theme="dark"] .border-start { border-color: #2c343d !important; }
+
+/* Navbar pública (navbar-light bg-white hardcoded) */
+[data-bs-theme="dark"] .navbar.bg-white { background-color: #1e242b !important; }
+[data-bs-theme="dark"] .navbar-light .nav-link { color: #cfd6dd; }
+[data-bs-theme="dark"] .navbar-light .nav-link:hover { color: #ffffff; }
+[data-bs-theme="dark"] .navbar-light .navbar-toggler-icon {
+  filter: invert(1) grayscale(100%) brightness(1.6);
+}
+
+[data-bs-theme="dark"] .shadow-sm { box-shadow: 0 .125rem .25rem rgba(0, 0, 0, .45) !important; }
+
+/* Reset para escopos forçados a claro (ex.: área admin) mesmo com o site no escuro.
+   Os seletores acima usam descendência, então "vazam" do <html dark>; estas regras
+   vêm depois e têm a mesma especificidade, então vencem dentro de um data-bs-theme="light". */
+[data-bs-theme="light"] {
+  --primary-color: #f39c12;
+  --secondary-color: #2980b9;
+  --background-color: #f8f9fa;
+  --text-color: #333;
+  --bg-color-ligth: #d1eafd;
+}
+[data-bs-theme="light"] .bg-white { background-color: #fff !important; }
+[data-bs-theme="light"] .bg-light { background-color: #f8f9fa !important; }
+[data-bs-theme="light"] .text-dark { color: #212529 !important; }
+[data-bs-theme="light"] .border,
+[data-bs-theme="light"] .border-top,
+[data-bs-theme="light"] .border-bottom,
+[data-bs-theme="light"] .border-end,
+[data-bs-theme="light"] .border-start { border-color: var(--bs-border-color) !important; }
 

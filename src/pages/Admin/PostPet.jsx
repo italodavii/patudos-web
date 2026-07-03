@@ -28,7 +28,10 @@ const PostPet = ({ children }) => {
         idade: "Adulto",
         sexo: "Macho",
         descricao: "",
-        foto: null
+        foto: null,
+        vacinado: false,
+        castrado: false,
+        vermifugado: false,
     });
 
     // Em modo edição, carrega o pet vindo do state da navegação.
@@ -48,6 +51,9 @@ const PostPet = ({ children }) => {
             sexo: capitalize(pet.genero) ?? "Macho",
             descricao: pet.descricao ?? "",
             foto: pet.urlFoto ?? null,
+            vacinado: pet.vacinado ?? false,
+            castrado: pet.castrado ?? false,
+            vermifugado: pet.vermifugado ?? false,
         });
     }, [isEditMode, location.state, navigate]);
 
@@ -81,7 +87,7 @@ const PostPet = ({ children }) => {
     const handleCloseModal = () => setShowModal(false);
 
     return (
-        <div className="bg-light min-vh-100 d-flex flex-column">
+        <div className="bg-light min-vh-100 d-flex flex-column" data-bs-theme="light">
             <NavBarAdmin />
             <Container className="py-4 flex-grow-1">
                 <div className="mb-4">
