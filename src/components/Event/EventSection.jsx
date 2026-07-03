@@ -34,7 +34,8 @@ const EventSection = ({ eventos, loading }) => {
           </div>
         ) : (
           <Row xs={1} md={3} className="g-4">
-            {eventos.map(ev => (
+            {/* A home exibe no máximo 3 eventos (validação na renderização). */}
+            {eventos.slice(0, 3).map(ev => (
               <Col key={ev.id}>
                 <EventCard evento={ev} onOpenModal={setSelected} />
               </Col>
