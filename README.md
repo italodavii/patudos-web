@@ -4,7 +4,7 @@ Interface web da **Patudos**, plataforma de gestão para ONGs de adoção e resg
 
 Reúne dois produtos em uma só aplicação: a **vitrine pública**, onde adotantes encontram animais disponíveis e acompanham eventos, e o **painel administrativo**, onde a equipe da organização gerencia o dia a dia — do cadastro dos animais à condução de cada processo de adoção.
 
-Construída com **React 19** e **Vite**, consumindo a [API REST da plataforma](https://github.com/italodavii/Spring_Boot_PATUDOS).
+Construída com **React 19** e **Vite**, consumindo a [API REST da plataforma](https://github.com/italodavii/patudos-api).
 
 ---
 
